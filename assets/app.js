@@ -144,7 +144,7 @@ function reqPage(st){
  var cats=[['free',T('Darmowe ikony','Free icons')],['wins',T('Wygrane w grach rankingowych','Matchmaking wins')],['tournament',T('Wygrane w turniejach','Tournament wins')],['campaign',T('Ukończenie kampanii','Campaign completion')],['special',T('Ikony specjalne (wymaganie nieznane)','Special icons (requirement not shown)')]];
  var all=Object.keys(D.icons).filter(function(id){return D.icons[id].cat});
  var closed={};try{closed=JSON.parse(localStorage.getItem('rqClosed')||'{}')||{}}catch(e){closed=window._rqc||{}}
- o+='<div class="note">'+T('Co trzeba zrobić, aby odblokować każdą ikonę portretu, pogrupowane w kategorie. Liczba graczy pochodzi z ostatniego skanu 1v1. Kliknij nagłówek, aby zwinąć lub rozwinąć grupę.','What you need to do to unlock each portrait icon, grouped by category. Player counts come from the latest 1v1 scan. Click a heading to fold or unfold a group.')+'</div>';
+ o+='<div class="note">'+T('Co trzeba zrobić, aby odblokować każdą ikonę portretu, pogrupowane w kategorie. Liczba wpisów pochodzi z ostatniego skanu 1v1. Kliknij nagłówek, aby zwinąć lub rozwinąć grupę.','What you need to do to unlock each portrait icon, grouped by category. Ladder entry counts come from the latest 1v1 scan. Click a heading to fold or unfold a group.')+'</div>';
  o+='<div class="ctl rqnav"><span class="dim">'+T('Przejdź do:','Jump to:')+'</span>'+cats.filter(function(c){return all.some(function(id){return D.icons[id].cat==c[0]})}).map(function(c){
   return '<a href="#rq-'+c[0]+'" data-go="'+c[0]+'">'+c[1]+' <span class="dim">'+all.filter(function(id){return D.icons[id].cat==c[0]}).length+'</span></a>'}).join('')+
   '<span class="rqbtn"><button id="rqc">'+T('Zwiń wszystko','Collapse all')+'</button><button id="rqe">'+T('Rozwiń wszystko','Expand all')+'</button></span></div>';
@@ -158,7 +158,7 @@ function reqPage(st){
   order.forEach(function(s){
    var g=groups[s].sort(function(a,b){return (D.icons[a].n||0)-(D.icons[b].n||0)||iname(a).localeCompare(iname(b))});
    var grid='<div class="rqgrid">'+g.map(function(id){var i=D.icons[id],d=(i.desc||{})[L]||(i.desc||{}).en||T('Wymaganie nie jest podane w grze','Requirement is not shown in the game');
-    return '<div class="rq"><img class="big" src="'+(i.big?'icons-large/'+id+'.png':'icons/icon-'+id+'.png')+'" alt="" loading="lazy"><b>'+esc(iname(id))+'</b><span>'+esc(d)+'</span><small>'+T('Graczy w 1v1: ','Players in 1v1: ')+(cnt[id]||0).toLocaleString()+'</small></div>'}).join('')+'</div>';
+    return '<div class="rq"><img class="big" src="'+(i.big?'icons-large/'+id+'.png':'icons/icon-'+id+'.png')+'" alt="" loading="lazy"><b>'+esc(iname(id))+'</b><span>'+esc(d)+'</span><small>'+T('Wpisów w 1v1: ','Ladder entries in 1v1: ')+(cnt[id]||0).toLocaleString()+'</small></div>'}).join('')+'</div>';
    if(s){var k=c[0]+'|'+subKey(g[0]);o+='<details class="rqsub" data-k="'+esc(k)+'"'+(closed[k]?'':' open')+'><summary><h3>'+esc(s)+' <span class="dim">('+g.length+')</span></h3></summary>'+grid+'</details>'}
    else o+=grid});
   o+='</details>';
@@ -202,7 +202,7 @@ function iconsPage(){
  o+='<label>'+T('Rasa','Race')+' <select id="ir"><option value="">'+T('wszystkie','all')+'</option>'+D.races.map(function(r){return'<option value="'+r+'"'+(r==st.race?' selected':'')+'>'+esc(rn(r))+'</option>'}).join('')+'</select></label>';
  if(hasL)o+='<label>'+T('Liga','League')+' <select id="il"><option value="">'+T('wszystkie','all')+'</option>'+Object.keys(D.leagues).map(function(k){return'<option value="'+k+'"'+(k==st.league?' selected':'')+'>'+lgopt(k)+'</option>'}).join('')+'</select></label>';
  o+='<label>'+T('Szukaj','Search')+' <input id="iq" value="'+esc(st.q)+'" placeholder="'+T('nazwa ikony','icon name')+'"></label>';
- o+='<label>'+T('Min. graczy','Min. players')+' <input id="in" type="number" min="0" value="'+st.min+'" style="width:80px"></label></div>';
+ o+='<label>'+T('Min. wpisów','Min. ladder entries')+' <input id="in" type="number" min="0" value="'+st.min+'" style="width:80px"></label></div>';
  var skipped=m.top.filter(function(r){return !r[7]}).length;      // arranged teams: the ladder shows no icon
  var rows=m.top.filter(function(r){return r[7]&&(!st.race||r[2]==st.race)&&(!st.league||r[9]==st.league)});
  var by={};
@@ -213,11 +213,11 @@ function iconsPage(){
  list=list.filter(function(e){return e.n>=st.min&&(!q||e.label.toLowerCase().indexOf(q)>=0)});
  var key=function(e){return st.k=='label'?e.label.toLowerCase():st.k.indexOf('r:')==0?(e.rc[st.k.slice(2)]||0):e[st.k]};
  list.sort(function(a,b){var x=key(a),y=key(b);var c=x<y?-1:x>y?1:0;return (c*st.dir)||(b.n-a.n)});
- var cols=[['label',T('Ikona','Icon')],['n',T('Gracze','Players')],['share','%'],['names',T('Różne nazwy','Distinct names')],['avg',T('Średnie MMR','Average MMR')],['mx',T('Najwyższe MMR','Highest MMR')]].concat(D.races.map(function(r){return['r:'+r,rn(r)]}));
+ var cols=[['label',T('Ikona','Icon')],['n',T('Wpisy','Ladder entries')],['share','%'],['names',T('Różne nazwy','Distinct names')],['avg',T('Średnie MMR','Average MMR')],['mx',T('Najwyższe MMR','Highest MMR')]].concat(D.races.map(function(r){return['r:'+r,rn(r)]}));
  o+='<div class="note">'+T('Skan z ','Scan of ')+esc(m.date)+' · '+rows.length.toLocaleString()+T(' wierszy',' rows')+' · '+list.length+T(' ikon',' icons')+' · '+T('Kliknij nagłówek kolumny, aby sortować.','Click a column header to sort.')+(skipped?' · '+skipped.toLocaleString()+T(' wierszy drużyn (arranged) bez ikony nie jest liczonych',' arranged-team rows without an icon are not counted'):'')+'</div>';
  o+='<div class="tw maintab"><table><tr><th class="n">#</th>'+cols.map(function(c,i){var on=c[0]==st.k;return'<th'+(i?' class="n"':'')+' style="cursor:pointer" data-k="'+c[0]+'">'+esc(c[1])+(on?(st.dir==1?' ▲':' ▼'):'')+'</th>'}).join('')+'</tr>';
  list.forEach(function(e,i){o+='<tr><td class="n">'+(i+1)+'</td><td>'+icon(e.id)+esc(e.label)+'</td><td class="n">'+e.n.toLocaleString()+'</td><td class="n">'+e.share.toFixed(1)+'</td><td class="n">'+e.names.toLocaleString()+'</td><td class="n">'+e.avg+'</td><td class="n">'+e.mx+'</td>'+D.races.map(function(r){return'<td class="n">'+(e.rc[r]||0).toLocaleString()+'</td>'}).join('')+'</tr>'});
- o+='</table></div><p class="dim">'+T('Gracze = wiersze rankingu z tą ikoną; jedna osoba może mieć kilka wierszy (po jednym na rasę). Filtr rasy i ligi zmienia, w jakim gronie liczona jest popularność.','Players = ladder rows that use the icon; one person can have several rows (one per race). The race and league filters change the group in which popularity is counted.')+'</p>';
+ o+='</table></div><p class="dim">'+T('Wpisy = wiersze rankingu z tą ikoną; jedna osoba może mieć kilka wierszy (po jednym na rasę). Filtr rasy i ligi zmienia, w jakim gronie liczona jest popularność.','Ladder entries = ladder rows that use the icon; one person can have several rows (one per race). The race and league filters change the group in which popularity is counted.')+'</p>';
  o+=leagueIcons(m);
  root.innerHTML=o;ictabsBind(st);
  function rd(){st.m=document.getElementById('im').value;st.race=document.getElementById('ir').value;var l=document.getElementById('il');st.league=l?l.value:'';st.min=+document.getElementById('in').value||0;iconsPage()}
@@ -254,7 +254,7 @@ function w3cPage(){
  var cur=W.accounts.filter(function(a){return a.current}).length;
  var o=(Object.keys(RT).length?'<div class="ctl tabs">'+['1v1'].concat(Object.keys(RT)).map(function(k){return'<button data-wm="'+k+'" class="'+(k==st.mode?'on':'')+'">'+k+'</button>'}).join('')+'</div>':'');
  if(two)o+='<div class="note">'+T('Gracze z rankingu Battle.net ','Players from the Battle.net ')+esc(st.mode)+T(', którzy kiedykolwiek grali w ten tryb (Random Team) na W3Champions (dowolny sezon), dopasowani dokładnie po BattleTagu. MMR W3Champions to MMR tego trybu z ostatniego sezonu gracza; skale obu serwisów są różne.',' ladder who have ever played this mode (Random Team) on W3Champions (any season), matched exactly by BattleTag. The W3Champions MMR is this mode’s MMR of the player’s last season; the two scales differ.')+(st.mode=='2v2'?' '+T('W3Champions 2v2 Random Team prawie nie jest dziś grane.','W3Champions 2v2 Random Team is hardly played today.'):'')+'</div>';
- else o+='<div class="note">'+T('Gracze z rankingu Battle.net 1v1, którzy kiedykolwiek grali na W3Champions (dowolny sezon), z potwierdzonym BattleTagiem. MMR na W3Champions i MMR na Battle.net mają różne skale (około 1000–3000 kontra do około 6600), więc nie porównuj ich wprost.','Players from the Battle.net 1v1 ladder who have ever played on W3Champions (any season), with a confirmed BattleTag. W3Champions MMR and Battle.net MMR use different scales (about 1000-3000 versus up to about 6600), so do not compare them directly.')+'</div>';
+ else o+='<div class="note">'+T('Gracze z rankingu Battle.net 1v1, którzy kiedykolwiek grali na W3Champions (dowolny sezon), z potwierdzonym BattleTagiem. MMR na W3Champions i MMR na Battle.net mają różne skale, więc nie porównuj ich wprost.','Players from the Battle.net 1v1 ladder who have ever played on W3Champions (any season), with a confirmed BattleTag. W3Champions MMR and Battle.net MMR use different scales, so do not compare them directly.')+'</div>';
  o+='<div class="cards"><div class="card"><b>'+W.accounts.length.toLocaleString()+'</b><span>'+T('graczy w obu miejscach','players in both')+'</span></div><div class="card"><b>'+cur.toLocaleString()+'</b><span>'+T('grało w sezonie ','played in season ')+W.season+'</span></div></div>';
  if(two){var w1=(W.by_league||[]).reduce(function(s,x){return s+x[3]},0);o=o.replace(/<\/div><\/div>$/,'</div><div class="card"><b>'+w1.toLocaleString()+'</b><span>'+T('graczy tego trybu z kontem W3C 1v1','players of this mode with a W3C 1v1 account')+'</span></div></div>')}
  o+=two?w3c2ByLeague(st.mode):w3cByLeague();
@@ -586,7 +586,7 @@ function poolCmpDraw(S,st,el){                       // Saul 03.11: modes side b
  ms.forEach(function(m){var R=S.pool[m];ym=Math.max(ym,R[R.length-1][13])});
  var yt=snice(0,ym||1),Y=function(v){return M.t+(yt.hi-v)/(yt.hi-yt.lo)*(H-M.t-M.b)},cw=(W-M.l-M.r)/ms.length,bw=Math.max(10,Math.min(46,cw*.42));
  yt.t.forEach(function(v){var y=Y(v).toFixed(1);s+='<line class="gl'+(v==0?' z':'')+'" x1="'+M.l+'" x2="'+(W-M.r)+'" y1="'+y+'" y2="'+y+'"/><text x="'+(M.l-6)+'" y="'+(+y+4)+'" text-anchor="end">'+v+'</text>'});
- ms.forEach(function(m,i){var R=S.pool[m],r=R[R.length-1],cx=M.l+cw*(i+.5),on=m==st.pm,unit=m.indexOf('arranged')>=0?T('drużyn','teams'):T('graczy','players');
+ ms.forEach(function(m,i){var R=S.pool[m],r=R[R.length-1],cx=M.l+cw*(i+.5),on=m==st.pm,unit=m.indexOf('arranged')>=0?T('drużyn','teams'):T('wpisów','ladder entries');
   if(on)s+='<rect x="'+(cx-cw/2+2).toFixed(1)+'" y="'+M.t+'" width="'+(cw-4).toFixed(1)+'" height="'+(H-M.t-M.b)+'" fill="#ffffff" fill-opacity=".04" rx="6"/>';
   s+='<line x1="'+cx.toFixed(1)+'" x2="'+cx.toFixed(1)+'" y1="'+Y(r[13]).toFixed(1)+'" y2="'+Y(r[12]).toFixed(1)+'" stroke="#a39477" stroke-width="2"/>';
   s+='<line x1="'+(cx-bw/4).toFixed(1)+'" x2="'+(cx+bw/4).toFixed(1)+'" y1="'+Y(r[13]).toFixed(1)+'" y2="'+Y(r[13]).toFixed(1)+'" stroke="#e5603a" stroke-width="3"/>';
@@ -613,7 +613,7 @@ function poolDraw(S,st){                            // pool row: [run,t,n,mean,p
  var m=st.pm,R=S.pool[m]||[],el=document.getElementById('pool'),ce=document.getElementById('poolc'),te=document.getElementById('poolt');if(!el)return;
  if(te)te.innerHTML='';
  if(!R.length){el.innerHTML='<p class="dim">'+T('Brak pełnych skanów tego trybu.','No complete scans of this mode.')+'</p>';ce.innerHTML='';return}
- var f=R[0],l=R[R.length-1],unit=m.indexOf('arranged')>=0?T('drużyn','teams'):T('graczy','players');
+ var f=R[0],l=R[R.length-1],unit=m.indexOf('arranged')>=0?T('drużyn','teams'):T('wpisów','ladder entries');
  ce.innerHTML='<div class="cards act">'+
   '<div class="card"><b>'+snf(l[3],1)+'</b><span>'+T('średni MMR','mean MMR')+' · '+ssg(l[3]-f[3],1)+' '+T('od ','since ')+sdd(f[0])+'</span></div>'+
   '<div class="card"><b>'+snf(l[6])+'</b><span>'+T('mediana MMR','median MMR')+' · '+ssg(l[6]-f[6])+'</span></div>'+
@@ -647,7 +647,7 @@ function distCtl(S,st){                              // Saul 03.11: its own mode
 function distDraw(S,st){
  var el=document.getElementById('dist'),res=document.getElementById('dres'),m=st.dm,h=(S.hist||{})[m];if(!el)return;
  if(!h||!h.rows.length){el.innerHTML='<p class="dim">–</p>';if(res)res.textContent='';return}
- var nr=h.runs.length,q=h.q||[],P=S.pool[m]||[],N=P.length?P[P.length-1][2]:null,unit=m.indexOf('arranged')>=0?T('drużyn','teams'):T('graczy','players');
+ var nr=h.runs.length,q=h.q||[],P=S.pool[m]||[],N=P.length?P[P.length-1][2]:null,unit=m.indexOf('arranged')>=0?T('drużyn','teams'):T('wpisów','ladder entries');
  var W=Math.max(300,el.clientWidth-12),H=Math.round(Math.max(250,Math.min(330,W*.3+40))),M={l:70,r:52,t:36,b:42},rs=h.rows,bw=S.bin||100,lo=rs[0][0],hi=rs[rs.length-1][0]+bw,ym=0;
  rs.forEach(function(r){for(var i=1;i<=nr;i++)if(st.dv=='all'||i==nr)ym=Math.max(ym,r[i])});
  var yt=snice(0,ym),X=function(v){return M.l+(v-lo)/(hi-lo)*(W-M.l-M.r)},Y=function(v){return M.t+(yt.hi-v)/(yt.hi-yt.lo)*(H-M.t-M.b)},
@@ -778,14 +778,15 @@ function homePage(){
  o+='<div class="card"><b>'+m.mmr_median+'</b><span>'+T('mediana MMR','median MMR')+'</span></div>';
  o+='<div class="card"><b>'+m.date+'</b><span>'+T('data skanu','scan date')+'</span></div></div>';
  o+='<h2>'+T('Podział ras (1v1)','Race split (1v1)')+'</h2><div class="cards">';
- D.races.forEach(function(r){var n=rc_[r]||0;o+='<div class="card"><b class="'+RC[r]+'">'+Math.round(n/m.rows*100)+'%</b><span>'+esc(rn(r))+' · '+n.toLocaleString()+'</span></div>'});
- o+='</div><h2>'+T('Top 10 według MMR (1v1)','Top 10 by MMR (1v1)')+'</h2><div class="tw"><table><tr><th class="n">'+T('Miejsce','Ladder rank')+'</th><th>'+T('Gracz','Player')+'</th><th>'+T('Rasa','Race')+'</th><th class="n">MMR</th></tr>';
+ var known=0;D.races.forEach(function(r){var n=rc_[r]||0;known+=n;o+='<div class="card"><b class="'+RC[r]+'">'+Math.round(n/m.rows*100)+'%</b><span>'+esc(rn(r))+' · '+n.toLocaleString()+'</span></div>'});
+ var unread=Math.max(0,m.rows-known);if(unread)o+='<div class="card"><b>'+unread.toLocaleString()+'</b><span>'+T('rasa nieodczytana','race not read')+'</span></div>';
+ o+='</div><p class="dim small">'+T('Procenty są zaokrąglone. Razem: ','Percentages are rounded. Total: ')+m.rows.toLocaleString()+' '+T('wpisów w rankingu','ladder entries')+'.</p><h2>'+T('Top 10 według MMR (1v1)','Top 10 by MMR (1v1)')+'</h2><div class="tw"><table><tr><th class="n">'+T('Miejsce','Ladder rank')+'</th><th>'+T('Gracz','Player')+'</th><th>'+T('Rasa','Race')+'</th><th class="n">MMR</th></tr>';
  m.top.slice().sort(function(a,b){return b[3]-a[3]||a[0]-b[0]}).slice(0,10).forEach(function(r){o+='<tr><td class="n">'+r[0]+'</td><td>'+icon(r[7])+nm(r[1],r[8],r[0])+qa(r)+'</td><td>'+rc(r[2])+'</td><td class="n">'+r[3]+'</td></tr>'});
- o+='</table></div>';
+ o+='</table></div><p class="dim small">'+T('Pozycja w rankingu gry zależy od poziomu konta, nie od MMR.','The in-game ladder rank follows account level, not MMR.')+'</p>';
  o+='<h2>'+T('Wszystkie drabinki','All ladders')+'</h2><div class="tw"><table><tr><th>'+T('Tryb','Mode')+'</th><th class="n">'+T('Miejsc w rankingu','Ladder places')+'</th><th class="n">'+T('Na stronie','On the site')+'</th><th>'+T('Skan','Scan')+'</th></tr>';
  Object.keys(D.modes).forEach(function(k){var x=D.modes[k];
-  o+='<tr><td><a href="ranking.html?mode='+encodeURIComponent(k)+'">'+esc(k)+'</a></td><td class="n">'+(x.size?x.size.toLocaleString():'<span class="dim">≥ '+x.rows.toLocaleString()+'</span>')+'</td><td class="n">'+x.rows.toLocaleString()+' <span class="dim">'+(k.indexOf('arranged')>=0?T('drużyn','teams'):T('graczy','players'))+'</span></td><td>'+esc(x.date)+(x.partial?' · <b class="down">'+T('skan niepełny','incomplete scan')+'</b>':'')+'</td></tr>'});
- o+='</table></div><p class="dim small">'+T('Miejsca w rankingu = ostatnia ranga pełnego skanu. Na stronie jest trochę mniej graczy, bo ukrywamy wiersze odczytane dwa razy (gracz przesunął się w trakcie skanu) i puste wiersze bez gracza.','Ladder places = the last rank of a complete scan. The site shows slightly fewer players because rows read twice (a player moved during the scan) and empty rows without a player are hidden.')+'</p>';
+  o+='<tr><td><a href="ranking.html?mode='+encodeURIComponent(k)+'">'+esc(k)+'</a></td><td class="n">'+(x.size?x.size.toLocaleString():'<span class="dim">≥ '+x.rows.toLocaleString()+'</span>')+'</td><td class="n">'+x.rows.toLocaleString()+' <span class="dim">'+(k.indexOf('arranged')>=0?T('drużyn','teams'):T('wpisów','ladder entries'))+'</span></td><td>'+esc(x.date)+(x.partial?' · <b class="down">'+T('skan niepełny','incomplete scan')+'</b>':'')+'</td></tr>'});
+ o+='</table></div><p class="dim small">'+T('Miejsca w rankingu = ostatnia ranga pełnego skanu. Na stronie jest trochę mniej wpisów, bo ukrywamy wiersze odczytane dwa razy (gracz przesunął się w trakcie skanu) i puste wiersze bez gracza.','Ladder places = the last rank of a complete scan. The site shows slightly fewer ladder entries because rows read twice (a player moved during the scan) and empty rows without a player are hidden.')+'</p>';
  document.getElementById('app').innerHTML=o}
 function builtText(){return D.built_ts?whenTs(D.built_ts):D.built}
 function aboutPage(){document.getElementById('built').textContent=builtText();document.getElementById('patch').textContent=D.patch;document.getElementById('scand').textContent=(D.modes['1v1']||{}).date||''}
