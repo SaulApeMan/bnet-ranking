@@ -66,7 +66,6 @@ function rankingPage(){
   &&(!st.who||k.some(function(x){return st.who.indexOf(x[1])>=0}))
   &&(!st.q||((r[1]||'')+' '+k.map(function(x){return x[2]}).join(' ')).toLowerCase().indexOf(st.q.toLowerCase())>=0)&&games(r)>=st.min});
  var f=SORTS[st.sort];rows=rows.slice().sort(function(a,b){return(f(a)-f(b))*st.dir||a[0]-b[0]});
- o+='<p class="dim small">'+T('Skan z ','Scan of ')+esc(m.date)+'</p>';   // P5 Saul 10.12: box removed
  if(m.sample||m.partial)o+='<p class="small">'+(m.sample?T(' (próbka: tylko pierwsze strony rankingu)',' (sample: first pages of the ladder only)'):'')+(m.partial?' <b class="down">'+T('skan niepełny – część rankingu','incomplete scan – part of the ladder only')+'</b>':'')+'</p>';   // P5-1 (MELDUNEK 763)
  if(MV)o+='<p class="dim small mvn">'+T('▲▼ zmiana miejsca od poprzedniego skanu (','▲▼ change of place since the previous scan (')+esc(sdd(m.moves.from))+T('), tylko top 100.','), top 100 only.')+'</p>';
  o+='<div class="tw"><table><tr><th class="rk">#</th><th>'+T('Gracz','Player')+'</th>'+(Object.keys(D.leagues).length?'<th>'+T('Liga','League')+'</th>':'')+'<th class="n">'+T('Poz.','Lvl')+'</th><th>'+T('Rasa','Race')+'</th><th class="n">MMR</th><th class="n">'+T('Wygr.','Wins')+'</th><th class="n">'+T('Przegr.','Losses')+'</th><th class="n">'+T('Gry','Games')+'</th><th class="n">%</th></tr>';
@@ -107,7 +106,7 @@ function recordsPage(){
  var st=window._sr=window._sr||{m:'1v1',min:100};if(!D.modes[st.m])st.m='1v1';
  var m=D.modes[st.m],all=m.top;
  var o='<div class="ctl"><label>'+T('Tryb','Mode')+' <select id="rm">'+ms.map(function(x){return'<option'+(x==st.m?' selected':'')+'>'+x+'</option>'}).join('')+'</select></label><label>'+T('Min. gier do % wygranych','Min. games for win %')+' <input id="rg" type="number" min="1" value="'+st.min+'" style="width:80px"></label></div>';
- o+='<p class="dim small">'+T('Skan z ','Scan of ')+esc(m.date)+(m.sample?T(' (próbka pierwszych stron, rekordy dotyczą tylko jej)',' (sample of the first pages, records cover it only)'):'')+'</p>';   // P5 Saul 10.12 + P5-1
+ if(m.sample)o+='<p class="small">'+T(' (próbka pierwszych stron, rekordy dotyczą tylko jej)',' (sample of the first pages, records cover it only)')+'</p>';   // P5-1; P5-3 Saul 10.12: no date line
  var groups=[['',T('Wszystkie rasy','All races')]].concat(D.races.map(function(r){return[r,rn(r)]}));
  o+='<div class="grid2">';
  groups.forEach(function(g){
@@ -233,7 +232,6 @@ function iconsPage(){
  var key=function(e){return st.k=='label'?e.label.toLowerCase():st.k.indexOf('r:')==0?(e.rc[st.k.slice(2)]||0):e[st.k]};
  list.sort(function(a,b){var x=key(a),y=key(b);var c=x<y?-1:x>y?1:0;return (c*st.dir)||(b.n-a.n)});
  var cols=[['label',T('Ikona','Icon')],['n',T('Wpisy','Ladder entries')],['share','%'],['names',T('Różne nazwy','Distinct names')],['avg',T('Średnie MMR','Average MMR')],['mx',T('Najwyższe MMR','Highest MMR')]].concat(D.races.map(function(r){return['r:'+r,rn(r)]}));
- o+='<p class="dim small">'+T('Skan z ','Scan of ')+esc(m.date)+'</p>';   // P5 Saul 10.12: box removed
  o+='<div class="tw maintab"><table><tr><th class="n">#</th>'+cols.map(function(c,i){var on=c[0]==st.k;return'<th'+(i?' class="n"':'')+' style="cursor:pointer" data-k="'+c[0]+'">'+esc(c[1])+(on?(st.dir==1?' ▲':' ▼'):'')+'</th>'}).join('')+'</tr>';
  list.forEach(function(e,i){o+='<tr><td class="n">'+(i+1)+'</td><td>'+icon(e.id)+esc(e.label)+'</td><td class="n">'+e.n.toLocaleString()+'</td><td class="n">'+e.share.toFixed(1)+'</td><td class="n">'+e.names.toLocaleString()+'</td><td class="n">'+e.avg+'</td><td class="n">'+e.mx+'</td>'+D.races.map(function(r){return'<td class="n">'+(e.rc[r]||0).toLocaleString()+'</td>'}).join('')+'</tr>'});
  o+='</table></div><p class="dim">'+T('Wpisy = wiersze rankingu z tą ikoną; jedna osoba może mieć kilka wierszy (po jednym na rasę). Filtr rasy i ligi zmienia, w jakim gronie liczona jest popularność.','Ladder entries = ladder rows that use the icon; one person can have several rows (one per race). The race and league filters change the group in which popularity is counted.')+'</p>';
