@@ -109,6 +109,7 @@ h3{font:600 16px Georgia,serif;margin:1.2em 0 .5em;color:var(--ink)}
 .ic{width:24px;height:24px;vertical-align:middle;margin-right:6px;image-rendering:auto}
 .Human{color:var(--Human)}.Orc{color:var(--Orc)}.Undead{color:var(--Undead)}.NightElf{color:var(--NightElf)}.Random{color:var(--Random)}
 .dim{color:var(--dim)}.up{color:#6fd16f}.down{color:#e26a5a}
+td.dz.d0{color:#6fd16f}td.dz.d7{color:#f0a196}td.dz.d14{color:#ff5a45;font-weight:700}
 .note{background:var(--panel);border-left:4px solid var(--gold);padding:10px 14px;margin:12px 0;border-radius:0 6px 6px 0}
 svg text{fill:var(--dim);font-size:11px}
 footer{text-align:center;color:var(--dim);font-size:13px;padding:24px 16px;border-top:1px solid var(--line)}
@@ -141,10 +142,11 @@ select,input{width:100%;min-height:36px;font-size:14px}
 th,td{padding:6px 6px;font-size:13px}
 .ic{width:20px;height:20px;margin-right:4px}
 .lgn{display:none}.lg{margin-right:0}
-td{white-space:nowrap}td:nth-child(2){white-space:normal}
+td{white-space:nowrap}td:nth-child(2){white-space:normal}[data-page=ranking] table.hdz td.dz{white-space:nowrap}[data-page=ranking] td.pn{white-space:normal}
 .rqgrid{grid-template-columns:repeat(2,1fr);gap:8px}
 .rq{padding:8px}.rq img.big{width:88px;height:88px}
-body:not(.cols-all)[data-page=ranking] :is(th,td):nth-child(n+7){display:none}
+body:not(.cols-all)[data-page=ranking] table:not(.hdz) :is(th,td):nth-child(n+7){display:none}
+body:not(.cols-all)[data-page=ranking] table.hdz :is(th,td):nth-child(n+8){display:none}
 body:not(.cols-all)[data-page=icons] .maintab :is(th,td):nth-child(n+5){display:none}
 body:not(.cols-all)[data-page=w3c] :is(th,td):is(:nth-child(4),:nth-child(5),:nth-child(8)){display:none}
 body:not(.cols-all)[data-page=activity] table.srt :is(.c-lvl,.c-w,.c-l,.c-g,.c-pd,.c-p):not(.key){display:none}
