@@ -11,7 +11,24 @@ function rn(r){return r?((D.race_names[L]||{})[r]||r):'—'}
 function icon(id){var i=D.icons[id];if(!i)return '';return '<img class="ic" src="icons/icon-'+id+'.png" alt="" title="'+esc(i[L]||i.en)+'" loading="lazy">'}
 function iname(id){var i=D.icons[id];return i?(i[L]||i.en):id}
 function nm(n,img,rk){if(n!=null)return esc(n);if(img)return '<img class="nm" src="'+esc(img)+'" alt="'+esc(T('nazwa (obrazek)','name (picture)'))+'" title="'+esc(T('nazwa (obrazek)','name (picture)'))+'" loading="lazy">';return '<span class="dim">—</span>'}
-function plink(m,k,h){var x=(window.PROFILE_LINKS||{})[m];x=x&&D.modes[m]&&x.d==D.modes[m].date&&x.r[k];return x?'<a class="plk" href="player.html?p='+x+'">'+h+'</a>':h}   // Saul 22.12: name -> player profile, only for the same scan
+// Saul 22.12 (speed): core.js is small; the rows of a mode (m-<mode>.js) and W3Champions (w3c.js) come only when a page shows them
+var PWAIT={};
+function part(k){var P=window.SITE_PARTS||{};if(!P[k])return false;if(k=='w3c'){D.w3c=P[k].w3c;D.w3c_rt=P[k].w3c_rt}else D.modes[k]=P[k];return true}
+function has(ks){
+ var miss=ks.filter(function(k){return !part(k)}),root=document.getElementById('app');if(!miss.length){root.classList.remove('wait');return true}
+ if(root.firstChild)root.classList.add('wait');else root.innerHTML='<p class="dim">…</p>';
+ miss.forEach(function(k){if(PWAIT[k])return;PWAIT[k]=1;(function go(n){
+  var s=document.createElement('script');s.src='data/'+(k=='w3c'?k:'m-'+k)+'.js'+(n?'?r='+n:'');
+  s.onload=s.onerror=function(){s.remove();
+   if((window.SITE_PARTS||{})[k]){PWAIT[k]=0;if(!Object.keys(PWAIT).some(function(x){return PWAIT[x]})){render();anchor()}return}
+   if(n<3)return setTimeout(function(){go(n+1)},800*(n+1));
+   PWAIT[k]=0;root.classList.remove('wait');root.innerHTML='<p><button type="button" class="again">⟳</button></p>';root.querySelector('.again').onclick=function(){root.innerHTML='';render()}};
+  document.head.appendChild(s)})(0)});
+ return false}
+function anchor(){if(location.hash){var h=document.getElementById(location.hash.slice(1));if(h)h.scrollIntoView()}}
+function pls(m){var x=(window.PROFILE_LINKS||{})[m];return x&&D.modes[m]&&x.d==D.modes[m].date?x.r:null}
+function pfc(m,k){var x=pls(m);if(!x)return '';x=x[k];return '<td class="pfc">'+(x?'<a class="pfb" href="player.html?p='+x+'" title="'+esc(T('Otwórz profil gracza','Open the player profile'))+'">P</a>':'<span class="pfb off" title="'+esc(T('Profil jeszcze niezeskanowany','Profile not scanned yet'))+'">P</span>')+'</td>'}   // Saul 22.12: P = has a profile, grey P = not yet
+function plink(m,k,h){var x=pls(m);x=x&&x[k];return x?'<a class="plk" href="player.html?p='+x+'">'+h+'</a>':h}   // Saul 22.12: name -> player profile, only for the same scan
 function rc(r){return '<span class="'+(RC[r]||'')+'">'+esc(rn(r))+'</span>'}
 function sgn(v){return '<span class="'+(v>0?'up':v<0?'down':'dim')+'">'+(v>0?'+':'')+v+'</span>'}
 function modeLabel(m){return m}
@@ -44,6 +61,7 @@ function rankingPage(){
  var root=document.getElementById('app'),ms=Object.keys(D.modes);
  var st=window._st=window._st||{m:QS.get('mode')||'1v1',race:QS.get('race')||'',icon:QS.get('icon')||'',league:QS.get('league')||'',q:QS.get('q')||'',sort:SORTS[QS.get('sort')]?QS.get('sort'):'rank',dir:QS.get('dir')=='-1'?-1:1,min:+QS.get('min')||0,shown:100,who:QS.get('who')||''};
  if(!D.modes[st.m])st.m='1v1';
+ if(!has([st.m]))return;
  var m=D.modes[st.m];
  var sopts=[['rank',T('miejsce w rankingu','ladder rank')],['mmr','MMR'],['games',T('liczba gier','games played')],['wins',T('wygrane','wins')],['losses',T('przegrane','losses')],['wr',T('% wygranych','win %')],['level',T('poziom','level')]];
  var o='<div class="ctl"><label>'+T('Tryb','Mode')+' <select id="fm">'+ms.map(function(x){return'<option'+(x==st.m?' selected':'')+'>'+x+'</option>'}).join('')+'</select></label>';
@@ -73,8 +91,9 @@ function rankingPage(){
  var f=SORTS[st.sort];rows=rows.slice().sort(function(a,b){return(f(a)-f(b))*st.dir||a[0]-b[0]});
  if(m.sample||m.partial)o+='<p class="small">'+(m.sample?T('Próbka: tylko pierwsze strony rankingu.','Sample: first pages of the ladder only.'):'')+(m.partial?(m.sample?' ':'')+'<b class="down">'+(function(w){return w.charAt(0).toUpperCase()+w.slice(1)})(T('skan niepełny – część rankingu','incomplete scan – part of the ladder only'))+'</b>':'')+'</p>';   // P5-1 (MELDUNEK 763); DO-POZNIEJ-p5 pt 1: own line, no " (" prefix; MELDUNEK 807: capital first letter
  if(MV)o+='<p class="dim small mvn">'+T('▲▼ zmiana miejsca od poprzedniego skanu (','▲▼ change of place since the previous scan (')+esc(sdd(m.moves.from))+T('), tylko top 100.','), top 100 only.')+'</p>';
- o+='<div class="tw"><table'+(DZ?' class="hdz"':'')+'><tr><th class="rk">#</th>'+(DZ?'<th class="n dz" title="'+esc(T('Dni od ostatniej gry na Battle.net','Days since the last game on Battle.net'))+'">'+T('Dni','Days')+'</th>':'')+'<th>'+T('Gracz','Player')+'</th>'+(Object.keys(D.leagues).length?'<th>'+T('Liga','League')+'</th>':'')+'<th class="n">'+T('Poz.','Lvl')+'</th><th>'+T('Rasa','Race')+'</th><th class="n">MMR</th><th class="n">'+T('Wygr.','Wins')+'</th><th class="n">'+T('Przegr.','Losses')+'</th><th class="n">'+T('Gry','Games')+'</th><th class="n">%</th>'+'</tr>';
- rows.slice(0,st.shown).forEach(function(r){var g=games(r);o+='<tr><td class="rk"><b class="rn">'+r[0]+'</b>'+mvc(r)+'</td>'+(DZ?dzc(DZ[r[0]]):'')+'<td class="pn">'+icon(r[7])+plink(st.m,r[0],nm(r[1],r[8],r[0]))+qa(r)+knownBadge(KN[r[0]],r[1])+'</td>'+(Object.keys(D.leagues).length?'<td>'+lgcell(r[9])+'</td>':'')+'<td class="n">'+(r[6]==null?'<span class="dim">–</span>':r[6])+'</td><td>'+rc(r[2])+'</td><td class="n">'+qv(r[3])+'</td><td class="n">'+qv(r[4])+'</td><td class="n">'+qv(r[5])+'</td><td class="n">'+qv(g)+'</td><td class="n">'+(g==null?qv(null):(g?Math.round(r[4]/g*100):0))+'</td>'+'</tr>'});
+ var PF=!!pls(st.m);
+ o+='<div class="tw"><table class="'+(DZ?'hdz':'')+(PF?' hpf':'')+'"><tr><th class="rk">#</th>'+(DZ?'<th class="n dz" title="'+esc(T('Dni od ostatniej gry na Battle.net','Days since the last game on Battle.net'))+'">'+T('Dni','Days')+'</th>':'')+(PF?'<th class="pfc"><span class="pfh">'+T('Profil','Profile')+'</span></th>':'')+'<th>'+T('Gracz','Player')+'</th>'+(Object.keys(D.leagues).length?'<th>'+T('Liga','League')+'</th>':'')+'<th class="n">'+T('Poz.','Lvl')+'</th><th>'+T('Rasa','Race')+'</th><th class="n">MMR</th><th class="n">'+T('Wygr.','Wins')+'</th><th class="n">'+T('Przegr.','Losses')+'</th><th class="n">'+T('Gry','Games')+'</th><th class="n">%</th>'+'</tr>';
+ rows.slice(0,st.shown).forEach(function(r){var g=games(r);o+='<tr><td class="rk"><b class="rn">'+r[0]+'</b>'+mvc(r)+'</td>'+(DZ?dzc(DZ[r[0]]):'')+pfc(st.m,r[0])+'<td class="pn">'+icon(r[7])+plink(st.m,r[0],nm(r[1],r[8],r[0]))+qa(r)+knownBadge(KN[r[0]],r[1])+'</td>'+(Object.keys(D.leagues).length?'<td>'+lgcell(r[9])+'</td>':'')+'<td class="n">'+(r[6]==null?'<span class="dim">–</span>':r[6])+'</td><td>'+rc(r[2])+'</td><td class="n">'+qv(r[3])+'</td><td class="n">'+qv(r[4])+'</td><td class="n">'+qv(r[5])+'</td><td class="n">'+qv(g)+'</td><td class="n">'+(g==null?qv(null):(g?Math.round(r[4]/g*100):0))+'</td>'+'</tr>'});
  o+='</table></div><p class="dim">'+T('Pokazano ','Showing ')+Math.min(st.shown,rows.length)+T(' z ',' of ')+rows.length.toLocaleString()+(rows.length>st.shown?' · <a href="#" id="more">'+T('pokaż 200 więcej','show 200 more')+'</a>':'')+'</p>';
  var at=st.m.indexOf('arranged')>=0;                     // arranged teams have no race: one histogram only
  o+='<h2>'+T('Rozkład MMR','MMR distribution')+'</h2><div class="'+(at?'':'grid2')+'"><div id="h1" class="card"></div>'+(at?'':'<div id="h2" class="card"></div>')+'</div>';
@@ -104,11 +123,12 @@ function rankingPage(){
  var q=document.getElementById('fq');q.oninput=function(){st.q=q.value;st.shown=100;var p=q.selectionStart;rankingPage();var n=document.getElementById('fq');n.focus();n.setSelectionRange(p,p)};
  var mo=document.getElementById('more');if(mo)mo.onclick=function(e){e.preventDefault();st.shown+=200;rankingPage()};
 }
-function best(rows,f,dir,n){return rows.slice().sort(function(a,b){return(f(b)-f(a))*dir||a[0]-b[0]}).slice(0,n)}
+function best(rows,f,dir,n){var c=function(a,b){return(f(b)-f(a))*dir||a[0]-b[0]};if(n>1)return rows.slice().sort(c).slice(0,n);return rows.length?[rows.reduce(function(a,b){return c(b,a)<0?b:a})]:[]}   // one pass for one row (Records sorted the ladder 48 times)
 function recRow(label,r,val){return r?'<tr><td>'+label+'</td><td>'+icon(r[7])+nm(r[1],r[8],r[0])+qa(r)+' <span class="dim">#'+r[0]+'</span></td><td class="n">'+val+'</td></tr>':''}
 function recordsPage(){
  var root=document.getElementById('app'),ms=Object.keys(D.modes);
  var st=window._sr=window._sr||{m:'1v1',min:100};if(!D.modes[st.m])st.m='1v1';
+ if(!has([st.m]))return;
  var m=D.modes[st.m],all=m.top;
  var o='<div class="ctl"><label>'+T('Tryb','Mode')+' <select id="rm">'+ms.map(function(x){return'<option'+(x==st.m?' selected':'')+'>'+x+'</option>'}).join('')+'</select></label><label>'+T('Min. gier do % wygranych','Min. games for win %')+' <input id="rg" type="number" min="1" value="'+st.min+'" style="width:80px"></label></div>';
  if(m.sample||m.partial)o+='<p class="small">'+(m.sample?T('Próbka pierwszych stron, rekordy dotyczą tylko jej.','Sample of the first pages, records cover it only.'):'')+(m.partial?(m.sample?' ':'')+'<b class="down">'+(function(w){return w.charAt(0).toUpperCase()+w.slice(1)})(T('skan niepełny – rekordy dotyczą tylko odczytanej części','incomplete scan – records cover the read part only'))+'</b>':'')+'</p>';   // P5-1; P5-3 Saul 10.12: no date line; DO-POZNIEJ-p5 pt 1-2: no " (" prefix, partial warning as on Ranking; MELDUNEK 807: capital first letter
@@ -152,7 +172,7 @@ function recordsPage(){
  if(TR.top.length){
   o+='<h2 id="teams">'+T('W ilu drużynach','How many teams')+'</h2><p class="dim">'+T('BattleTagi grające w największej liczbie różnych drużyn na drabinkach drużyn zgranych (arranged team; 1 drużyna = 1 wiersz rankingu). Liczymy tylko graczy, których tag odczytaliśmy z panelu na pewno. Kont w co najmniej jednej drużynie: ','BattleTags that play in the most different teams on the arranged team ladders (1 team = 1 ladder row). Only players whose tag was read from the panel with certainty count. Accounts in at least one team: ')+TR.n.toLocaleString()+'.</p>';
   o+='<div class="tw"><table><tr><th class="n">#</th><th>BattleTag</th><th class="n">'+T('Drużyny','Teams')+'</th>'+TR.cols.map(function(c){return'<th class="n">'+esc(c)+'</th>'}).join('')+'<th>'+T('Najlepsza drużyna','Best team')+'</th></tr>';
-  TR.top.forEach(function(x,i){var b=x.best,bm=D.modes[b[0]],br=bm?bm.top.filter(function(r){return r[0]==b[1]})[0]:null;
+  TR.top.forEach(function(x,i){var b=x.best,bm=D.modes[b[0]],br=bm?x.row:null;
    o+='<tr><td class="n">'+(i+1)+'</td><td>'+esc(x.tag)+'</td><td class="n"><b>'+x.n+'</b></td>'+TR.cols.map(function(c){return'<td class="n">'+(x.modes[c]||0)+'</td>'}).join('')+'<td class="small">'+(br?esc(b[0])+' #'+b[1]+' · '+nm(br[1],br[8],br[0])+' · MMR '+b[2]:'')+'</td></tr>'});
   o+='</table></div>'}
  root.innerHTML=o;
@@ -162,6 +182,7 @@ function ictabsBind(st){document.querySelectorAll('.tabs button').forEach(functi
 function reqPage(st){
  // Saul 2026-11-01: every category and sub-group folds (one click on its heading); quick links + collapse / expand all;
  // what a visitor folded is remembered in this browser only (localStorage, ignored when blocked)
+ if(!has(['1v1']))return;
  var root=document.getElementById('app'),o=ictabs(st);
  var cnt={};((D.modes['1v1']||{top:[]}).top).forEach(function(r){if(r[7])cnt[r[7]]=(cnt[r[7]]||0)+1});
  var cats=[['free',T('Darmowe ikony','Free icons')],['wins',T('Wygrane w grach rankingowych','Matchmaking wins')],['tournament',T('Wygrane w turniejach','Tournament wins')],['campaign',T('Ukończenie kampanii','Campaign completion')],['special',T('Ikony specjalne (wymaganie nieznane)','Special icons (requirement not shown)')]];
@@ -220,6 +241,7 @@ function iconsPage(){
  var st=window._si=window._si||{m:QS.get('mode')||'all',race:QS.get('race')||'',league:QS.get('league')||'',q:QS.get('q')||'',min:+QS.get('min')||0,k:QS.get('sort')||'n',dir:QS.get('dir')=='1'?1:-1,view:QS.get('view')=='req'?'req':'players'};
  if(st.view=='req')return reqPage(st);
  if(!D.modes[st.m]&&st.m!='all')st.m='all';
+ if(!has(st.m=='all'?ms:[st.m]))return;
  var m=st.m=='all'?{date:T('każdego trybu (najnowsze skany)','each mode (latest scans)'),top:[].concat.apply([],Object.keys(D.modes).map(function(k){return D.modes[k].top}))}:D.modes[st.m],hasL=Object.keys(D.leagues).length>0;
  var o=ictabs(st)+'<div class="ctl"><label>'+T('Tryb','Mode')+' <select id="im"><option value="all"'+(st.m=='all'?' selected':'')+'>'+T('wszystkie tryby','all modes')+'</option>'+ms.map(function(x){return'<option'+(x==st.m?' selected':'')+'>'+x+'</option>'}).join('')+'</select></label>';
  o+='<label>'+T('Rasa','Race')+' <select id="ir"><option value="">'+T('wszystkie','all')+'</option>'+D.races.map(function(r){return'<option class="'+(RC[r]||'')+'" value="'+r+'"'+(r==st.race?' selected':'')+'>'+esc(rn(r))+'</option>'}).join('')+'</select></label>';
@@ -265,6 +287,7 @@ function w3c2ByLeague(mode){
   o+='<tr><td>'+lgcell(x[0])+'</td><td class="n">'+x[1].toLocaleString()+'</td><td><div class="pbar"><span style="width:'+a.toFixed(1)+'%"></span></div>'+a.toFixed(1)+'%</td><td><div class="pbar s"><span style="width:'+b.toFixed(1)+'%"></span></div>'+b.toFixed(1)+'%</td></tr>'});
  return o+'</table></div>'}
 function w3cPage(){
+ if(!has(['w3c']))return;
  var st=window._sw=window._sw||{mode:QS.get('mode')||'1v1',q:QS.get('q')||'',league:QS.get('league')||'',race:QS.get('race')||'',cur:QS.get('current')||'',sort:QS.get('sort')||'rank',dir:QS.get('dir')=='-1'?-1:1,shown:100};
  var RT=D.w3c_rt||{};if(st.mode!='1v1'&&!RT[st.mode])st.mode='1v1';
  var two=st.mode!='1v1',root=document.getElementById('app'),W=(two?RT[st.mode]:D.w3c)||{accounts:[],season:null};
@@ -313,8 +336,10 @@ var Z12=('US/,Canada/,Australia/,NZ,America/New_York,America/Detroit,America/Chi
  'America/Rankin_Inlet,America/Resolute,America/Cambridge_Bay,America/Inuvik,America/Swift_Current,America/Fort_Nelson,America/Creston,'+
  'America/Atikokan,America/Montreal,America/Thunder_Bay,America/Nipigon,America/Rainy_River,America/Yellowknife,America/Pangnirtung,'+
  'Pacific/Honolulu,Pacific/Auckland,Pacific/Chatham,Asia/Kolkata,Asia/Calcutta,Asia/Manila,Asia/Karachi,Asia/Dhaka,Asia/Riyadh,Africa/Cairo').split(',');
-function tzName(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){return ''}}
-function clock12(){var z=tzName();return Z12.some(function(p){return p.slice(-1)=='/'?z.indexOf(p)==0:(z==p||z.indexOf(p+'/')==0)})}
+var TZN,C12,FMT={};                                          // Saul 22.12: worked out once per page, not for every hour shown (Statistics 1.6 s)
+function tzName(){if(TZN===undefined)try{TZN=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){TZN=''}return TZN}
+function dfm(x,o){var l=locFor(),k=l+JSON.stringify(o);return isNaN(x)?'Invalid Date':(FMT[k]||(FMT[k]=new Intl.DateTimeFormat(l,o))).format(x)}
+function clock12(){if(C12!==undefined)return C12;var z=tzName();return C12=Z12.some(function(p){return p.slice(-1)=='/'?z.indexOf(p)==0:(z==p||z.indexOf(p+'/')==0)})}
 function locFor(){return L=='en'?(clock12()?'en-US':'en-GB'):(LOC[L]||'en-GB')}
 function whenTs(ts){var b=new Date(ts*1000),loc=locFor(),h12=loc=='en-US';
  return b.toLocaleDateString(loc,{day:'numeric',month:'short',year:'numeric'})+', '+b.toLocaleTimeString(loc,{hour:h12?'numeric':'2-digit',minute:'2-digit'})}
@@ -463,17 +488,17 @@ var W3C_GOLD='#d9a521';                              // Saul 03.11: W3Champions 
 var SNORM={'1v1':1,'2v2':2,'3v3':3,'4v4':4,'FFA':2,'2v2-arranged':2,'3v3-arranged':3,'4v4-arranged':4};   // players in a game / 2, as on W3Champions
 var SPM=[['p99',9,'#e5603a'],['p90',8,'#f0a477'],['mean',3,'#d9a521'],['p50',6,'#e8dcc2'],['p10',4,'#7fc4ff']];   // pool row: [run,t,n,mean,p10,p25,p50,p75,p90,p99,top100,sum]
 function sml(m){return String(m).replace('-arranged',' AT')}
-function sdd(x){return x?sdate(x).toLocaleDateString(locFor(),{day:'numeric',month:'short'})+(x.length>10?' #'+(x.charCodeAt(10)-96):''):''}
+function sdd(x){return x?dfm(sdate(x),{day:'numeric',month:'short'})+(x.length>10?' #'+(x.charCodeAt(10)-96):''):''}
 function spct(v){return snf(v,v>=100?0:1)}                    // Boss 12.11: '100 %' without ',0' (only a full set is 100)
-function snf(v,d){return v==null||isNaN(v)?'–':Number(v).toLocaleString(locFor(),{minimumFractionDigits:d||0,maximumFractionDigits:d||0})}
+function snf(v,d){if(v==null||isNaN(v))return '–';var l=locFor(),k=l+(d||0);return (FMT[k]||(FMT[k]=new Intl.NumberFormat(l,{minimumFractionDigits:d||0,maximumFractionDigits:d||0}))).format(Number(v))}
 function ssg(v,d){if(v==null||isNaN(v))return '–';var k=Math.pow(10,d||0),r=Math.round(v*k)/k;return (r>0?'+':r<0?'−':'±')+snf(Math.abs(r),d)}
 function sp2(n){return (n<10?'0':'')+n}
 function sdate(s){return new Date(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))}
 function sday(s,k){var x=new Date(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10)+(k||0));return x.getFullYear()+'-'+sp2(x.getMonth()+1)+'-'+sp2(x.getDate())}
 function stoday(){var x=new Date();return x.getFullYear()+'-'+sp2(x.getMonth()+1)+'-'+sp2(x.getDate())}
-function sdayl(s){return sdate(s).toLocaleDateString(locFor(),{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
-function shm(ts){return new Date(ts*1000).toLocaleTimeString(locFor(),{hour:locFor()=='en-US'?'numeric':'2-digit',minute:'2-digit'})}
-function sdm(ts){return new Date(ts*1000).toLocaleDateString(locFor(),{day:'numeric',month:'short'})+', '+shm(ts)}
+function sdayl(s){return dfm(sdate(s),{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
+function shm(ts){return dfm(new Date(ts*1000),{hour:locFor()=='en-US'?'numeric':'2-digit',minute:'2-digit'})}
+function sdm(ts){return dfm(new Date(ts*1000),{day:'numeric',month:'short'})+', '+shm(ts)}
 function sdur(s){var m=Math.round(s/60),h=Math.floor(m/60);return (h?h+' '+T('godz.','h')+' ':'')+(m%60)+' '+T('min','min')}
 function slday(ts){var x=new Date(ts*1000);return x.getFullYear()+'-'+sp2(x.getMonth()+1)+'-'+sp2(x.getDate())}   // the reader's day of a moment
 function sshift(ts,d){return Math.round((sdate(slday(ts))-sdate(d))/864e5)}          // days between that day and the day d (DST-safe)
@@ -847,5 +872,5 @@ document.querySelectorAll('.lang button[data-l]').forEach(function(b){b.onclick=
 render();
 if(window._deco)window._deco();
 (function(){var a=document.querySelector('nav a.on'),n=a&&a.parentNode;if(n&&n.scrollWidth>n.clientWidth)n.scrollLeft=Math.max(0,a.offsetLeft-n.offsetLeft-(n.clientWidth-a.offsetWidth)/2)})();
-if(location.hash){var _h=document.getElementById(location.hash.slice(1));if(_h)_h.scrollIntoView()}   // pages are drawn by script: jump to #anchor after drawing
+anchor();   // pages are drawn by script: jump to #anchor after drawing
 })();

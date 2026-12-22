@@ -19,6 +19,9 @@
 !assets/*.png
 !data/
 !data/site-data.js
+!data/core.js
+!data/m-*.js
+!data/w3c.js
 !data/hall.js
 !data/profile-common.js
 !data/profile-links.js

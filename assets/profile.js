@@ -1,6 +1,6 @@
 // profile page: player.html?p=CODE ; the player's pack data/p/XX.js is loaded by the code's first two characters
 (function(){
-var B=window.PB,t=B.t,num=B.num,esc=B.esc,app=document.getElementById("app"),code=(B.QS.get("p")||"").toLowerCase(),P=null,CH={},tab="",want=null,pick_={},team=0,fil="All";
+var B=window.PB,t=B.t,num=B.num,esc=B.esc,app=document.getElementById("app"),code=(B.QS.get("p")||"").toLowerCase(),P=null,CH={},tab="",want=null,pick_={},race_={},row_={},team=0,fil="All";
 var $=function(s){return document.querySelector(s)},all=function(s){return [].slice.call(document.querySelectorAll(s))};
 var ORN='<svg class="orn" viewBox="0 0 190 56" aria-hidden="true"><path d="M2 40C34 40 44 14 70 14c17 0 24 20 9 25-10 3-17-9-8-14M62 40c30 6 42-30 74-28 20 1 25 24 8 28-12 2-18-12-7-16M130 42c22 6 36-6 56-34"/><path d="M96 24c6-10 4-16-2-20M160 32c10 2 16 8 18 18M44 26c-6-6-14-8-20-6"/><circle cx="71" cy="27" r="2.4"/><circle cx="138" cy="28" r="2.4"/></svg>';
 function lab(m){return m==="All"?t("all"):m.replace("-arranged"," AT")}
@@ -11,21 +11,20 @@ function steps(lo,hi,n,whole){var r=(hi-lo)/n||1,p=Math.pow(10,Math.floor(Math.l
 function draw(box,c,k){
   var W=box.clientWidth,H=box.clientHeight,n=c.games.length,bars=k==="games",flip=k==="place";
   if(!W||!H)return;
-  var v=k==="wr"?c.wr.map(function(x){return x&&x[0]+x[1]>=10?100*x[0]/(x[0]+x[1]):null}):c[k];
+  var v=c[k];
   var has=[];v.forEach(function(x,i){if(x!==null)has.push(i)});
   if(!has.length){box.innerHTML='<p class="nt">'+t("few")+"</p>";return}
   var val=has.map(function(i){return v[i]}),lo=Math.min.apply(0,val),hi=Math.max.apply(0,val),tp=14,b=22,r=bars?62:k==="mmr"||flip?50:12;
   var nt=Math.max(2,Math.floor((H-tp-b)/42)),a,z,st;
   if(bars){a=0;st=steps(0,Math.max(4,hi),nt,1);z=Math.ceil(Math.max(4,hi)/st)*st}
-  else if(k==="wr"){z=Math.max(5,Math.ceil(Math.max(hi-50,50-lo)/5)*5);a=50-z;z=50+z;st=z-a>20&&nt<4?(z-a)/2:(z-a)/4}
   else if(flip){st=steps(lo,Math.max(hi,lo+1),nt,1);a=Math.max(1,Math.floor(lo/st)*st);z=Math.max(a+1,Math.ceil(hi/st)*st)}
   else{st=steps(lo,Math.max(hi,lo+20),nt,1);a=Math.floor(lo/st)*st;z=Math.ceil(Math.max(hi,lo+20)/st)*st}
   var tk=[],q;for(q=a;q<=z+1e-9;q+=st){tk.push(q);if(flip&&q===1&&st>1)q=0}
-  var name=function(x){return flip?"#"+num(x):k==="wr"?(Math.round(x*10)/10)+"%":String(x)};
+  var name=function(x){return flip?"#"+num(x):String(x)};
   var l=10+7*Math.max.apply(0,tk.map(function(x){return name(x).length})),w=(W-l-r)/n;
   var X=function(i){return l+w*(i+.5)},Y=function(x){var f=(x-a)/(z-a);return flip?tp+f*(H-tp-b):H-b-f*(H-tp-b)},f1=function(x){return x.toFixed(1)};
   var s="";
-  tk.forEach(function(x){s+='<line class="'+(k==="wr"&&x===50?"rf":"gl")+'" x1="'+l+'" x2="'+(W-r)+'" y1="'+f1(Y(x))+'" y2="'+f1(Y(x))+'"/><text x="'+(l-7)+'" y="'+f1(Y(x)+4)+'" text-anchor="end">'+name(x)+"</text>"});
+  tk.forEach(function(x){s+='<line class="gl" x1="'+l+'" x2="'+(W-r)+'" y1="'+f1(Y(x))+'" y2="'+f1(Y(x))+'"/><text x="'+(l-7)+'" y="'+f1(Y(x)+4)+'" text-anchor="end">'+name(x)+"</text>"});
   var per=[1,2,7,14,28,56].filter(function(p){return p*w>=62})[0]||84;
   for(q=0;q<n;q+=per)if(X(q)+18<W)s+='<text x="'+f1(X(q))+'" y="'+(H-4)+'" text-anchor="middle">'+esc(B.dl(day(c,q)))+"</text>";
   if(bars){
@@ -35,8 +34,8 @@ function draw(box,c,k){
     var av=v.reduce(function(p,x){return p+x},0)/n,ay=Y(av);
     s+='<line class="rf" x1="'+l+'" x2="'+(W-r)+'" y1="'+f1(ay)+'" y2="'+f1(ay)+'"/><text class="v" x="'+(W-r+5)+'" y="'+f1(ay+4)+'">'+t("av")+" "+(av>=10?Math.round(av):av.toFixed(1))+"</text>"
   }else{
-    var seg=[],cur=null;                              // the line breaks only where there are too few games for a percentage
-    v.forEach(function(x,i){if(x===null){if(k==="wr"&&c.wr[i]!==0)cur=null;return}if(!cur){cur=[];seg.push(cur)}cur.push(i)});
+    var seg=[],cur=null;
+    v.forEach(function(x,i){if(x===null)return;if(!cur){cur=[];seg.push(cur)}cur.push(i)});
     seg.forEach(function(g){var d="";g.forEach(function(i,j){d+=j?(flip?"H"+f1(X(i)-w/2)+"V"+f1(Y(v[i]))+"H"+f1(X(i)):"L"+f1(X(i))+" "+f1(Y(v[i]))):"M"+f1(X(i))+" "+f1(Y(v[i]))});
       if(g.length<2)s+='<circle class="dt" r="4" cx="'+f1(X(g[0]))+'" cy="'+f1(Y(v[g[0]]))+'"/>';
       else{if(k==="mmr")s+='<path class="ar" d="'+d+"V"+(H-b)+"H"+f1(X(g[0]))+'z"/>';s+='<path class="ln" d="'+d+'"/>'}});
@@ -48,16 +47,15 @@ function draw(box,c,k){
     if(flip||k==="mmr"&&(hi===lo||e!==v.lastIndexOf(hi)&&e!==v.indexOf(lo)))s+='<circle class="dt" r="4" cx="'+f1(X(e))+'" cy="'+f1(Y(v[e]))+'"/><text class="v" x="'+f1(X(e)+9)+'" y="'+f1(Y(v[e])+4)+'">'+name(v[e])+"</text>"
   }
   s+='<g class="hv"></g><rect x="'+l+'" y="0" width="'+f1(W-l-r)+'" height="'+(H-b)+'" fill="transparent"/>';
-  var say=k==="mmr"?"MMR":t({place:"place",games:"gpd",wr:"wr"}[k]);
+  var say=k==="mmr"?"MMR":t({place:"ranking",games:"gpd"}[k]);
   box.innerHTML='<svg viewBox="0 0 '+W+" "+H+'" tabindex="0" role="img" aria-label="'+esc(say+", "+B.dl(day(c,0))+" – "+B.dl(day(c,n-1))+", "+name(lo)+" – "+name(hi))+'">'+s+'</svg><div class="gtip" hidden></div>';
   var svg=box.firstChild,tip=box.lastChild,g=svg.querySelector(".hv"),at=-1;
   function off(){at=-1;tip.hidden=true;g.innerHTML="";[].forEach.call(svg.querySelectorAll(".on"),function(x){x.classList.remove("on")})}
   function show(i){
-    off();i=Math.max(0,Math.min(n-1,i));while(i&&(k==="wr"?c.wr[i]===0:v[i]===null&&has[0]<i))i--;at=i;var x=v[i],d=day(c,i),m;
+    off();i=Math.max(0,Math.min(n-1,i));while(i&&v[i]===null&&has[0]<i)i--;at=i;var x=v[i],d=day(c,i),m;
     if(bars)m=x?B.gm(x):t("nogames");
-    else if(k==="wr")m=x===null?t(c.wr[i]?"fewer":"no7"):Math.floor(x+1e-9)+"%";
     else m=x===null?t("noscan"):k==="mmr"?"MMR "+x:"#"+num(x);
-    tip.innerHTML="<b>"+m+"</b><small>"+esc(k==="wr"&&c.wr[i]?t("week",{x:B.wl(c.wr[i][0],c.wr[i][1]),d:B.dl(d)}):B.wk(d)+", "+B.dl(d))+"</small>";
+    tip.innerHTML="<b>"+m+"</b><small>"+esc(B.wk(d)+", "+B.dl(d))+"</small>";
     if(bars){var o=svg.querySelector('[data-i="'+i+'"]');if(o)o.classList.add("on")}
     else g.innerHTML='<line class="cr" x1="'+f1(X(i))+'" x2="'+f1(X(i))+'" y1="'+tp+'" y2="'+(H-b)+'"/>'+(x===null?"":'<circle class="dt" r="5" cx="'+f1(X(i))+'" cy="'+f1(Y(x))+'"/>');
     tip.hidden=false;var tw=tip.offsetWidth;tip.style.left=(X(i)+12+tw>W?Math.max(0,X(i)-12-tw):X(i)+12)+"px"
@@ -68,8 +66,8 @@ function draw(box,c,k){
 }
 function full(x){if(!x||!x.r)return x;var o=[],i,k;for(i=0;i<x.r.length;i+=2)for(k=0;k<x.r[i+1];k++)o.push(x.r[i]);return o}
 function data(){                                      // numbers of the chosen tab (AT: of the chosen team), unpacked once
-  var c=CH[tab];if(Array.isArray(c))c=c[team=pick_[tab]||0];
-  if(c&&!c.games){["cn","wr","mmr","place"].forEach(function(k){c[k]=full(c[k])});c.games=c.cn.slice(Math.round((B.dt(c.d0)-B.dt(c.cb))/864e5)).map(function(x){return x||0})}
+  var c=CH[tab];if(Array.isArray(c))c=c[team=pick_[tab]||0];else if(c&&c.s&&race_[tab]!=null)c=mine(race_[tab])[row_[tab+race_[tab]]||0];
+  if(c&&!c.games){["cn","mmr","place"].forEach(function(k){c[k]=full(c[k])});c.games=c.cn.slice(Math.round((B.dt(c.d0)-B.dt(c.cb))/864e5)).map(function(x){return x||0})}
   return c
 }
 function heat(c){
@@ -86,6 +84,22 @@ function heat(c){
   }
   return s+"</div></div>"
 }
+function cols(x,say){                                 // columns with a name below and a value above: [name, value, small line, tooltip]
+  var top=Math.max.apply(0,x.map(function(y){return y[1]}).concat(.001));
+  return '<div class="cg" role="img" aria-label="'+esc(say+": "+x.map(function(y){return y[3]}).join(", "))+'">'+x.map(function(y){return '<div title="'+esc(y[3])+'"'+(y[1]===top?' class="top"':"")+"><b>"+y[2]+'</b><u><i style="height:'+(y[1]?Math.max(1.5,100*y[1]/top):0).toFixed(1)+'%"></i></u><span>'+esc(y[0])+"</span></div>"}).join("")+"</div>"
+}
+function modes(c){return cols(c.md.map(function(y){var p=100*y[1]/c.g;return[lab(y[0]),y[1],num(y[1])+"<small>"+(p<1?"<1":Math.round(p))+"%</small>",lab(y[0])+": "+B.gm(y[1])]}),t("modes"))}
+function week(c){                                     // games of an average Monday, Tuesday ... ; a day without a scan does not count
+  var s=[0,0,0,0,0,0,0],n=[0,0,0,0,0,0,0],o=c.cn.length-c.games.length;
+  c.games.forEach(function(x,i){if(c.cn[i+o]==null)return;var k=(day(c,i).getUTCDay()+6)%7;s[k]+=x;n[k]++});
+  return cols(s.map(function(x,k){var a=n[k]?x/n[k]:0,z=a>=10?String(Math.round(a)):a?Math.max(a,.1).toFixed(1):"0",d=B.wk(new Date(Date.UTC(2026,10,2+k)));return[d,a,z,d+": "+z]}),t("wdays")+", "+t("gpd"))
+}
+function mine(r){return CH[tab].s.filter(function(s){return s.x[1]===r})}
+function races(){                                     // solo modes: all rows together, one race, one of its ladder rows (best place first)
+  var S=CH[tab].s,on=race_[tab],R=[0,1,2,3,4].filter(function(i){return S.some(function(s){return s.x[1]===i})}),x=on==null?[]:mine(on);
+  return '<div class="tb rcs"><button type="button" data-r="" aria-pressed="'+(on==null)+'">'+esc(t("all"))+"</button>"+R.map(function(i){return '<button type="button" data-r="'+i+'" style="--c:'+B.RC[i]+'" aria-pressed="'+(i===on)+'">'+esc(B.race(i))+"</button>"}).join("")+"</div>"+
+    (x.length>1?'<div class="tb rws">'+x.map(function(s,i){return '<button type="button" data-w="'+i+'" aria-pressed="'+(i===(row_[tab+on]||0))+'"><b>'+(s.x[2]==null?"–":s.x[2])+"</b> #"+num(s.x[0])+"</button>"}).join("")+"</div>":"")
+}
 function menu(){                                      // teams by ladder place, the best first
   var A=CH[tab],x=A[team].t;
   return '<div class="ts"><button class="tsb" type="button" aria-haspopup="listbox" aria-expanded="false"'+(A.length<2?" disabled":"")+' title="'+esc(x[1])+'"><span><b>'+esc(t("withx",{x:x[1]}))+"</b><small>"+B.gm(x[2])+'</small></span><strong>#'+num(x[0])+'</strong><svg viewBox="0 0 14 9"><path d="M1 1l6 6 6-6"/></svg></button><div class="tsl" role="listbox" aria-label="'+esc(t("team"))+'" hidden>'+
@@ -94,7 +108,8 @@ function menu(){                                      // teams by ladder place, 
 function chart(){                                     // the chosen chart stays when the mode or the team changes; All has no MMR and no place
   var c=data(),bs=all(".vw button"),on=bs.filter(function(b){return b.dataset.v===want})[0]||bs[0],g=$(".gb");if(!g||!c)return;
   bs.forEach(function(b){b.setAttribute("aria-pressed",b===on)});
-  if(on.dataset.v==="heat"){g.innerHTML=heat(c);all(".cs").forEach(function(x){x.scrollTop=x.scrollHeight})}else draw(g,c,on.dataset.v)
+  if(on.dataset.v==="modes"||on.dataset.v==="wdays")g.innerHTML=(on.dataset.v==="modes"?modes:week)(c);
+  else if(on.dataset.v==="heat"){g.innerHTML=heat(c);all(".cs").forEach(function(x){x.scrollTop=x.scrollHeight})}else draw(g,c,on.dataset.v)
 }
 function tiles(c){
   var G=c.games,n=G.length,g=c.g,played=G.filter(function(x){return x}).length,d0=B.dl(day(c,0)),cur=0,best=0,run=0,x=g/n,mm,i;
@@ -116,9 +131,11 @@ function tiles(c){
 }
 function view(){
   var p=$(".am"),c=p&&data();if(!c)return;
-  var V=(c.mmr?[["mmr","MMR"],["place",t("place")]]:[]).concat([["games",t("games")],["wr",t("wr")],["heat",t("heat")]]);
-  p.innerHTML=(Array.isArray(CH[tab])?menu():"")+tiles(c)+'<div class="bx cb"><div class="tb vw">'+V.map(function(x){return '<button type="button" data-v="'+x[0]+'">'+x[1]+"</button>"}).join("")+'</div><div class="gb"></div></div>';
+  var V=(c.mmr?[["mmr","MMR"],["place",t("ranking")]]:[]).concat([["games",t("games")]],c.md?[["modes",t("modes")]]:[["wdays",t("wdays")]],[["heat",t("heat")]]);
+  p.innerHTML=(Array.isArray(CH[tab])?menu():CH[tab].s?races():"")+tiles(c)+'<div class="bx cb"><div class="tb vw">'+V.map(function(x){return '<button type="button" data-v="'+x[0]+'">'+x[1]+"</button>"}).join("")+'</div><div class="gb"></div></div>';
   all(".vw button").forEach(function(b){b.onclick=function(){want=b.dataset.v;chart()}});
+  all(".rcs button").forEach(function(b){b.onclick=function(){var r=b.dataset.r;race_[tab]=r===""?null:+r;view();$('.rcs [data-r="'+r+'"]').focus()}});
+  all(".rws button").forEach(function(b){b.onclick=function(){var w=b.dataset.w;row_[tab+race_[tab]]=+w;view();$('.rws [data-w="'+w+'"]').focus()}});
   var o=p.querySelector(".tsb"),l=p.querySelector(".tsl");
   if(o){
     var open=function(x){l.hidden=!x;o.setAttribute("aria-expanded",x);if(x){var a=l.children[team];l.scrollTop=a.offsetTop-l.clientHeight/2+20;a.focus({preventScroll:true})}};
