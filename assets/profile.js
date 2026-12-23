@@ -150,12 +150,17 @@ function view(){
   chart()
 }
 function chips(names,on){return [false,true].map(function(at){var x=names.filter(function(m){return isAT(m)===at});return x.length?'<span class="grp">'+x.map(function(m){return '<button type="button" data-m="'+m+'" aria-pressed="'+(m===on)+'">'+esc(lab(m))+"</button>"}).join("")+"</span>":""}).join("")}
+function mates(r){                                    // "with A, B": a partner with a profile of his own is a link to it (Saul 23.12)
+  var n=String(r[1]).split(", "),c=r[7];
+  if(!c||c.length!==n.length)return esc(t("withx",{x:r[1]}));
+  return esc(t("withx",{x:"\u0001"})).split("\u0001").join(n.map(function(y,i){return /^[0-9a-f]{8}$/.test(c[i])?'<a class="plk" href="player.html?p='+c[i]+'">'+esc(y)+"</a>":esc(y)}).join(", "))
+}
 function rank(){
   var LG=B.C.leagues,ms=P.rk.map(function(x){return x[0]});
   if(fil!=="All"&&ms.indexOf(fil)<0)fil="All";
   return '<div class="pf rk"><div class="bx tt"><h1>'+t("ranking")+"</h1>"+ORN+"</div>"+(ms.length>1?'<div class="tb fl">'+chips(["All"].concat(ms),fil)+"</div>":"")+'<div class="rl" tabindex="0" role="region" aria-label="'+esc(t("ranking"))+'">'+
     P.rk.map(function(x){return '<div class="md" data-g="'+x[0]+'"'+(fil==="All"||fil===x[0]?"":" hidden")+"><h3>"+esc(lab(x[0]))+"</h3><ul>"+x[1].map(function(r){
-      var g=LG[r[6]],w=isAT(x[0])?'<span class="wh">'+esc(t("withx",{x:r[1]}))+"</span>":'<span class="wh">'+(r[1]==null?"?":rn(r[1]))+"</span>";
+      var g=LG[r[6]],w=isAT(x[0])?'<span class="wh">'+mates(r)+"</span>":'<span class="wh">'+(r[1]==null?"?":rn(r[1]))+"</span>";
       return "<li>"+(g&&g.img?'<img src="'+esc(g.img)+'" alt="" title="'+esc(B.lname(g)||"")+'">':"<i></i>")+"<div>"+w+'<span class="nb"><b>#'+num(r[0])+"</b> MMR "+(r[2]==null?"–":r[2])+'</span><span class="wl">'+(r[3]==null||r[4]==null?"–":B.wl(r[3],r[4]))+'</span></div><span class="lv"><small>'+t("level")+"</small>"+(r[5]==null?"–":r[5])+"</span></li>"}).join("")+"</ul></div>"}).join("")+"</div></div>"
 }
 function icons(){
@@ -182,12 +187,16 @@ function tabs(){
   var w=0,free=x.clientWidth-32-x.querySelector("h1").offsetWidth-10,g=b.querySelectorAll(".grp");[].forEach.call(g,function(y){w+=y.offsetWidth+4});
   if(g.length>1&&w>free-128){b.classList.add("two");w=Math.max(g[0].offsetWidth,g[1].offsetWidth)}if(w>free-128)o.style.display="none"
 }
+function idle(){                                                 // no game in our scans: say it, with the day
+  var z=P.z||[3],d=z[1]&&B.dl(B.dt(z[1]),{year:"numeric"});
+  return '<div class="bx idle"><b>'+esc(z[0]===3?t("zout"):t(z[0]===1?"zlast":"zno",{d:String(d).split(" ").join(String.fromCharCode(160))}))+"</b><span>"+esc(t(["zstart","zafter","zfirst","zback"][z[0]]))+"</span></div>"
+}
 function page(){
   if(!P){app.innerHTML='<div class="pw"><div class="pf"><div class="bx tt"><h1>'+t("profile")+"</h1></div><p>"+esc(t("missing"))+'</p><p><a href="ranking.html">'+t("ranking")+"</a></p></div></div>";return}
   document.title="SaulApeMan · "+P.n;
   var ks=Object.keys(CH);if(!CH[tab])tab=ks[0]||"";
   app.innerHTML='<div class="pw"><div><div class="pf"><div class="bx tt"><h1>'+t("profile")+"</h1>"+ORN+'</div><div class="bx id"><button class="av" type="button" aria-label="'+esc(t("show"))+'" title="'+esc(t("show"))+'"><img src="icons-large/'+P.ic+'.png" alt=""><span><svg viewBox="0 0 12 12"><path d="M0 0h5v5H0zM7 0h5v5H7zM0 7h5v5H0zM7 7h5v5H7z"/></svg></span></button><h2>'+esc(P.n)+"</h2></div>"+life()+'</div><button class="bk" type="button">'+t("back")+"</button></div>"+
-    rank()+(ks.length?'<div class="pf ac"><div class="bx tt"><h1>'+t("activity")+'</h1><div class="tb'+(ks.length>1?" mny":"")+'">'+chips(ks,tab)+"</div>"+ORN+'</div><div class="am"></div></div>':'<div class="rs"></div>')+
+    rank()+(ks.length?'<div class="pf ac"><div class="bx tt"><h1>'+t("activity")+'</h1><div class="tb'+(ks.length>1?" mny":"")+'">'+chips(ks,tab)+"</div>"+ORN+'</div><div class="am"></div></div>':'<div class="pf ac"><div class="bx tt"><h1>'+t("activity")+"</h1>"+ORN+"</div>"+idle()+"</div>")+
     '</div><dialog aria-label="'+esc(t("icons"))+'"><div class="dh"><h2>'+esc(P.n)+": "+t("icons")+'</h2><button type="button" aria-label="'+esc(t("close"))+'">&times;</button></div><div class="dbd"></div></dialog>';
   var d=$("dialog"),im=$(".av img");im.onerror=function(){im.onerror=null;im.src="assets/favicon.png"};
   $(".av").onclick=function(){$(".dbd").innerHTML=icons();d.showModal()};$(".dh button").onclick=function(){d.close()};d.onclick=function(ev){if(ev.target===d)d.close()};

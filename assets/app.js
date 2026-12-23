@@ -533,14 +533,6 @@ function strack(S,cols){
  days.forEach(function(d){var k=0;S.modes.forEach(function(m){if(Object.keys(P[m]||{}).some(function(x){return x.slice(0,10)==d}))k++});
   cnt[d]=k;if(d<=t){seen++;cells+=k;if(k==S.modes.length)full++;if(d<t||k==S.modes.length)el++}});
  return {P:P,days:days,cnt:cnt,full:full,runs:runs,last:last,el:el,cells:cells,seen:seen,today:t}}
-function statsCards(S,K){                          // Saul 03.11: latest new scan (mode + when) -> today -> modes per day -> days with every mode
- var n=S.modes.length,lt=null;
- S.scans.forEach(function(x){if(!x[4])return;var t=x[7]||sdate(x[1]).getTime()/1000+43200;if(!lt||t>lt[0])lt=[t,x]});
- return '<div class="stk">'+
-  '<div class="sk y"><span>'+T('Ostatni nowy skan','Latest new scan')+'</span>'+(lt?'<b>'+esc(sml(lt[1][0]))+'</b><em>'+esc(lt[1][7]?sdm(lt[1][7]):sdayl(lt[1][1]))+'</em>':'<b>–</b>')+'</div>'+
-  '<div class="sk p"><span>'+T('Dziś','Today')+'</span><b>'+(K.cnt[K.today]||0)+' / '+n+'</b></div>'+
-  '<div class="sk b"><span>'+T('Średnio trybów na dzień','Modes per day on average')+'</span><b>'+snf(K.cells/Math.max(1,K.seen),1)+' / '+n+'</b></div>'+
-  '<div class="sk g"><span>'+T('Dni ze wszystkimi trybami','Days with every mode')+'</span><b>'+(K.el?K.full+' / '+K.el:'–')+'</b></div></div>'}
 function sRunTip(S,m,r,at){var s=S.scans.filter(function(x){return x[0]==m&&x[1]==r})[0],tm=function(ts){return sshift(ts,r.slice(0,10))?sdm(ts):shm(ts)};
  return '§'+T('Skan ','Scan ')+sdd(r)+(s&&s[6]&&s[7]?'\n'+T('Skanowanie','Scanning')+'\t'+tm(s[6])+' – '+tm(s[7])+' ('+sdur(s[7]-s[6])+')':'')+
   '\n'+T('Na stronie od','On the site since')+'\t'+sdm(at)+(s?'\n'+T('Wiersze','Rows')+'\t'+snf(s[3])+'\n'+T('Strony','Pages')+'\t'+snf(s[2])+stag(m,s):'')}
@@ -548,25 +540,29 @@ function sEnd(S,m,r){var s=S.scans.filter(function(x){return x[0]==m&&x[1]==r})[
 function stag(m,s){var at=/arranged/.test(m);                 // Saul 06.11: AT in SLOTS (known slots / teams x size) + full line-ups, never 'a team with one known member'
  return (s[5]!=null?'\n'+T('BattleTagi','BattleTags')+'\t'+spct(s[5])+'%'+(at?' '+T('slotów','of the slots'):''):at?'\n'+T('BattleTagi','BattleTags')+'\t–':'')+
   (at?'\n'+T('Pełne składy','Full line-ups')+'\t'+(s[8]!=null?spct(s[8])+'%':'–'):'')}
+function sPor(k,g){                                  // Saul 22.12: k scans in one day = k slanted portions, each one brighter (8 at most, the number says the rest)
+ var n=Math.min(k,8),a=g?[124,196,127]:[229,96,58],b=g?[225,255,215]:[255,222,130],o=[];
+ for(var i=0;i<n;i++)o.push('rgb('+a.map(function(v,j){return Math.round(v+(b[j]-v)*i/(n-1))})+') '+(100*i/n).toFixed(2)+'% '+(100*(i+1)/n).toFixed(2)+'%');
+ return ' r'+Math.min(k,4)+'" style="background:linear-gradient(135deg,'+o.join(',')+')'}
 function statsGrid(S,K){
  var n=S.modes.length,t=K.today,days=K.days,shf=[0,0],o='<div class="sgw"><div class="sg" style="grid-template-columns:auto repeat('+days.length+',44px)"><span class="sgm"></span>';
  days.forEach(function(d,i){var x=sdate(d),mo=(i==0||x.getDate()==1)?x.toLocaleDateString(locFor(),{month:'short'}):'';
   o+='<span class="sgd'+(d==t?' now':'')+'"><i>'+(mo?esc(mo):'&nbsp;')+'</i>'+x.getDate()+'</span>'});
  S.modes.forEach(function(m){o+='<span class="sgm">'+esc(sml(m))+'</span>';
-  days.forEach(function(d){var rs=Object.keys(K.P[m]||{}).filter(function(x){return x.slice(0,10)==d}).sort(),cls=rs.length>1?'c2':rs.length?'c1':d>t?'fut':d==t?'now':'no';
+  days.forEach(function(d){var rs=Object.keys(K.P[m]||{}).filter(function(x){return x.slice(0,10)==d}).sort(),kk=rs.length,cls=kk?'c1'+(kk>1?sPor(kk):''):d>t?'fut':d==t?'now':'no';
    // Saul 06.11: the box shows when the scan ENDED (its data is complete from then on); when it went on the site is in the tooltip
    var ends=rs.map(function(r){return sEnd(S,m,r)}).filter(Boolean),te=ends.length?Math.min.apply(null,ends):0,sh=te?sshift(te,d):0;
    if(sh)shf[sh>0?1:0]=1;
    var hh=te?(function(x){return sp2(x.getHours())+':'+sp2(x.getMinutes())})(new Date(te*1000))+(sh?'<sup>'+(sh>0?'+':'−')+Math.abs(sh)+'</sup>':''):rs.length?'✓':cls=='no'?'✕':'';   // Saul 05.11: a missed day = X
    o+='<span class="hc '+cls+'"'+stip(sml(m)+' · '+sdayl(d)+'\n'+(rs.length?rs.map(function(r){return sRunTip(S,m,r,K.P[m][r])}).join('\n—\n'):
-    d>t?T('jeszcze przed nami','still ahead'):d==t?T('dziś jeszcze nic nowego na stronie','nothing new on the site yet today'):T('brak nowego pełnego skanu na stronie','no new complete scan on the site')))+'>'+hh+'</span>'})});
+    d>t?T('jeszcze przed nami','still ahead'):d==t?T('dziś jeszcze nic nowego na stronie','nothing new on the site yet today'):T('brak nowego pełnego skanu na stronie','no new complete scan on the site')))+'>'+(kk>4?'×'+kk:hh)+'</span>'})});
  o+='<span class="sgm sgt">'+T('Wszystkie tryby','All modes')+'</span>';
  days.forEach(function(d){var k=K.cnt[d]||0,on=S.modes.filter(function(m){return Object.keys(K.P[m]||{}).some(function(x){return x.slice(0,10)==d})}),
-   off=S.modes.filter(function(m){return on.indexOf(m)<0}),cls=k==n?'full':k?'part':d>t?'fut':d==t?'now':'no';
+   off=S.modes.filter(function(m){return on.indexOf(m)<0}),mn=Math.min.apply(null,S.modes.map(function(m){return Object.keys(K.P[m]||{}).filter(function(x){return x.slice(0,10)==d}).length})),cls=k==n?'full'+(mn>1?sPor(mn,1):''):k?'part':d>t?'fut':d==t?'now':'no';
   o+='<span class="hc sum '+cls+'"'+stip(sdayl(d)+'\n'+(d>t?T('jeszcze przed nami','still ahead'):T('Na stronie','On the site')+'\t'+(on.length?on.map(sml).join(', '):'–')+' ('+k+'/'+n+')'+
-    (off.length?'\n'+T('Brak','Missing')+'\t'+off.map(sml).join(', '):'')))+'>'+(d>t?'':k)+'</span>'});
- return '<h2 class="hl">'+T('Skany na stronie','Scans on the site')+'<span class="hleg"><span><i class="hc c1"></i>'+T('nowy pełny skan','new complete scan')+'</span><span><i class="hc c2"></i>'+
-  T('2 skany jednego dnia','2 scans in one day')+'</span><span><i class="hc no">✕</i>'+T('brak skanu','no scan')+'</span><span><i class="hc fut"></i>'+T('przed nami','ahead')+'</span></span></h2>'+o+'</div></div><p class="dim small">'+T('Godziny = koniec skanu, w Twojej strefie czasowej: ','Times = end of the scan, in your time zone: ')+esc(tzName()||'UTC')+
+    (off.length?'\n'+T('Brak','Missing')+'\t'+off.map(sml).join(', '):'')))+'>'+(d>t?'':mn>4?'×'+mn:k)+'</span>'});
+ return '<h2 class="hl">'+T('Skany na stronie','Scans on the site')+'<span class="hleg"><span><i class="hc c1"></i>'+T('nowy pełny skan','new complete scan')+'</span><span><i class="hc c1'+sPor(2)+'"></i>'+
+  T('2 skany jednego dnia','2 scans in one day')+'</span><span><i class="hc c1'+sPor(3)+'"></i>3</span><span><i class="hc c1'+sPor(4)+'"></i>4+</span><span><i class="hc no">✕</i>'+T('brak skanu','no scan')+'</span><span><i class="hc fut"></i>'+T('przed nami','ahead')+'</span></span></h2>'+o+'</div></div><p class="dim small">'+T('Godziny = koniec skanu, w Twojej strefie czasowej: ','Times = end of the scan, in your time zone: ')+esc(tzName()||'UTC')+
   (shf[1]?' · +1 = '+T('następnego dnia','the next day'):'')+(shf[0]?' · −1 = '+T('poprzedniego dnia','the day before'):'')+'</p>'}
 function saxes(W,H,M,xl,yl){return '<text class="al" x="'+((M.l+W-M.r)/2).toFixed(1)+'" y="'+(H-5)+'" text-anchor="middle">'+esc(xl)+'</text>'+
  '<text class="al" transform="translate(14,'+((M.t+H-M.b)/2).toFixed(1)+') rotate(-90)" text-anchor="middle">'+esc(yl)+'</text>'}
@@ -741,37 +737,21 @@ if(L_.length>12)o+='<tr class="morerow"><td colspan="8"><a href="#" data-sall="1
   'In AT, BattleTags = the share of known slots (team members); full line-ups = teams with every player known.')+' '+
   T('Sloty AT = realni członkowie drużyny (2–4, nazwy w wierszu rankingu); do 09.11 strona liczyła je nominalnie (drużyny × rozmiar trybu) - wszystkie skany są przeliczone.',
   'AT slots = the real members of a team (2-4, names in the ladder row); until 09.11 the site counted them nominally (teams × mode size) - every scan is recalculated.')+'</p>'}
-function ppdCtl(S,st){                               // Saul 04.11: unique Battle.net players per window / day
- return '<div class="chips"><button type="button" data-pp="all"'+(st.pp.all?'':' class="off"')+'><i style="background:'+SMC.all+'"></i>'+T('Wszystkie','All')+'</button>'+
-  S.modes.filter(function(m){return ((S.ppd||{})[m]||[]).length}).map(function(m){return '<button type="button" data-pp="'+esc(m)+'"'+(st.pp[m]?'':' class="off"')+'><i style="background:'+SMC[m]+'"></i>'+esc(sml(m))+'</button>'}).join('')+'</div>'}
-function ppdDraw(S,st){                              // ppd row: [from,to,t0,t1,hours,players,untagged entries,active entries]; ppd_all: [day,unique,modes,sum of modes,t]
- var el=document.getElementById('ppd');if(!el)return;var P=S.ppd||{},A=S.ppd_all||[];
- var W=Math.max(300,el.clientWidth-12),H=Math.round(Math.max(236,Math.min(346,W*.38+16))),M={l:76,r:10,t:10,b:42},x0=Infinity,x1=-Infinity,ym=0;
- var ms=S.modes.filter(function(m){return st.pp[m]&&(P[m]||[]).length}),day=function(h){return h>=18&&h<=30};
- S.modes.forEach(function(m){(P[m]||[]).forEach(function(w){x0=Math.min(x0,w[2]);x1=Math.max(x1,w[3])})});
- if(!isFinite(x0)){el.innerHTML='<p class="dim">'+T('Za mało skanów, żeby policzyć graczy.','Not enough scans to count players yet.')+'</p>';return}
- ms.forEach(function(m){(P[m]||[]).forEach(function(w){ym=Math.max(ym,w[5])})});
- if(st.pp.all)A.forEach(function(a){ym=Math.max(ym,a[1])});
- var a0=new Date(x0*1000),a1=new Date(x1*1000);a0.setHours(0,0,0,0);a1=new Date(a1.getFullYear(),a1.getMonth(),a1.getDate()+1);x0=a0/1000;x1=a1/1000;
- var yt=snice(0,ym||1),F=sframe(W,H,M,x0,x1,yt,function(v){return snf(v)}),X=F.X,Y=F.Y,lines='',hits='',dots='';
- ms.forEach(function(m){var c=SMC[m],pS='',pD='',py=null,prev=null,at=m.indexOf('arranged')>=0;
-  (P[m]||[]).slice().sort(function(a,b){return a[2]-b[2]}).forEach(function(w){var a=X(w[2]),b=X(w[3]),y=Y(w[5]);
-   var g=(prev!==null&&Math.abs(prev-w[2])<120?'M'+a.toFixed(1)+','+py.toFixed(1)+'L'+a.toFixed(1)+','+y.toFixed(1):'M'+a.toFixed(1)+','+y.toFixed(1))+'L'+b.toFixed(1)+','+y.toFixed(1);
-   if(day(w[4]))pS+=g;else pD+=g;py=y;prev=w[3];
-   hits+='<rect class="hit" x="'+a.toFixed(1)+'" y="'+(y-7).toFixed(1)+'" width="'+Math.max(4,b-a).toFixed(1)+'" height="14" fill="transparent"'+
-    stip(sml(m)+' · Battle.net\n'+T('Od','From')+'\t'+sdm(w[2])+'\n'+T('Do','To')+'\t'+sdm(w[3])+'\n'+T('Czas','Duration')+'\t'+snf(w[4],1)+' '+T('godz.','h')+'\n'+
-     T('Gracze','Players')+'\t'+snf(w[5])+'\n'+(at?T('Aktywne drużyny','Active teams')+'\t'+snf(w[7]):T('Wpisy bez BattleTaga','Entries without a BattleTag')+'\t'+snf(w[6]))+
-     (day(w[4])?'':'\n'+T('okno inne niż doba - gracze z całego okna','window other than a day - players of the whole window')))+'/>'});
-  if(pS)lines+='<path d="'+pS+'" fill="none" stroke="'+c+'" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>';
-  if(pD)lines+='<path d="'+pD+'" fill="none" stroke="'+c+'" stroke-width="2.6" stroke-dasharray="1 6" stroke-linecap="round"/>'});
- if(st.pp.all&&A.length){var p='',pf=null;A.forEach(function(a,i){var x=X(a[4]),y=Y(a[1]),full=a[2]>=S.modes.length;
-   if(full){p+=(pf?'L':'M')+x.toFixed(1)+','+y.toFixed(1);pf=1}else pf=null;     // the line joins only days with every mode
-   dots+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="4.5" fill="'+(full?SMC.all:'#14110d')+'" stroke="'+SMC.all+'" stroke-width="2"/>';
-   hits+='<circle class="hit" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="11" fill="transparent"'+stip(T('Wszystkie tryby','All modes')+' · '+sdayl(a[0])+'\n'+
-    T('Unikalni gracze','Unique players')+'\t'+snf(a[1])+'\n'+T('Suma trybów','Sum of modes')+'\t'+snf(a[3])+'\n'+T('Tryby tego dnia','Modes that day')+'\t'+a[2]+' / '+S.modes.length)+'/>'});
-  if(p)lines+='<path d="'+p+'" fill="none" stroke="'+SMC.all+'" stroke-width="2.4" opacity=".9"/>'}
- el.innerHTML='<svg class="ch" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="'+esc(T('Gracze dziennie','Players per day'))+'">'+F.svg+
-  saxes(W,H,M,T('Data','Date'),T('Gracze','Players'))+lines+dots+hits+'</svg>'}
+function ppdDraw(S,st){                              // Saul 22.12: ppd row = [day,players,state,[players per mode],[hours per mode]]; state 2 full, 1 not every mode all day, 0 a mode is missing
+ var el=document.getElementById('ppd');if(!el)return;var A=S.ppd||[],n=A.length;
+ if(!n){el.innerHTML='<p class="dim">'+T('Za mało skanów, żeby policzyć graczy.','Not enough scans to count players yet.')+'</p>';return}
+ var W=Math.max(300,el.clientWidth-12),H=Math.round(Math.max(236,Math.min(346,W*.38+16))),M={l:76,r:10,t:10,b:42},t0=sdate(A[0][0])/1000,t1=sdate(sday(A[n-1][0],1))/1000;
+ var F=sframe(W,H,M,t0,t1,snice(0,Math.max.apply(null,A.map(function(a){return a[1]||1}))),function(v){return snf(v)}),c=SMC.all,y0=F.Y(0),line='',area='',dots='',hits='',run=[];
+ var w=(W-M.l-M.r)/n,r=Math.max(1.6,Math.min(4,w*.28)),P=function(p){return p[0].toFixed(1)+','+p[1].toFixed(1)};
+ function flush(){if(run.length>1){line+='M'+run.map(P).join('L');area+='M'+run[0][0].toFixed(1)+','+y0.toFixed(1)+'L'+run.map(P).join('L')+'L'+run[run.length-1][0].toFixed(1)+','+y0.toFixed(1)+'Z'}run=[]}
+ A.forEach(function(a){var s=sdate(a[0])/1000,x=F.X(s+43200),y=a[1]==null?0:F.Y(a[1]),t=sdayl(a[0])+'\n'+(a[1]==null?T('brak skanów z tego dnia','no scans of this day'):T('Gracze','Players')+'\t'+snf(a[1]));
+  if(a[1]!=null)S.modes.forEach(function(m,i){t+='\n'+sml(m)+'\t'+(a[4][i]?snf(a[3][i])+(a[4][i]<22?' ('+snf(a[4][i])+' '+T('godz.','h')+')':''):'–')});
+  if(a[2])run.push([x,y]);else flush();
+  if(a[1]!=null)dots+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+r.toFixed(1)+'" fill="'+(a[2]==2?c:'#14110d')+'" stroke="'+c+'" stroke-width="'+(r<2.5?1:1.8)+'"/>';
+  hits+='<rect class="hit pc" x="'+(x-w/2).toFixed(1)+'" y="'+M.t+'" width="'+w.toFixed(1)+'" height="'+(y0-M.t).toFixed(1)+'" fill="transparent"'+stip(t)+'/>'});
+ flush();
+ el.innerHTML='<svg class="ch" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="'+esc(T('Gracze dziennie','Players per day'))+'">'+F.svg+saxes(W,H,M,T('Data','Date'),T('Gracze','Players'))+
+  '<path d="'+area+'" fill="'+c+'" opacity=".16"/><path d="'+line+'" fill="none" stroke="'+c+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>'+dots+hits+'</svg>'}
 function upSec(S){                                   // Saul 04.11: different players on the Battle.net ladders (every BattleTag once) - Player Database v_unique_players
  var U=S.up||{},runs=Object.keys(U).sort(),full=runs.filter(function(r){return S.modes.every(function(m){return U[r][m]})&&U[r].all}),r=full[full.length-1];
  if(!r)return '';
@@ -790,23 +770,21 @@ function statsPage(){
  var S=D.stats,root=document.getElementById('app');if(!S){root.innerHTML='';return}
  var st=window._st=window._st||{gm:{},norm:false,w3c:true,pm:'1v1',pv:'delta',pc:'time',all:false,dm:'1v1',dv:'now',my:''},K=strack(S,Math.floor(((root.clientWidth||900)-150)/48));
  S.modes.forEach(function(m){if(!(m in st.gm))st.gm[m]=true});if(!('all' in st.gm))st.gm.all=true;
- if(!st.pp){st.pp={all:true};S.modes.forEach(function(m){st.pp[m]=true})}
  if(!(S.pool[st.pm]||[]).length)st.pm=S.modes.filter(function(m){return (S.pool[m]||[]).length})[0]||'1v1';
  if(!(S.hist||{})[st.dm])st.dm=S.modes.filter(function(m){return (S.hist||{})[m]})[0]||'1v1';
- var o=statsCards(S,K)+statsGrid(S,K)+(K.runs?'':'<p class="dim small">'+T('Od ','Since ')+esc(sdayl(S.since))+T(' żaden nowy skan nie jest jeszcze na stronie.',' no new scan is on the site yet.')+'</p>');
+ var o=statsGrid(S,K)+(K.runs?'':'<p class="dim small">'+T('Od ','Since ')+esc(sdayl(S.since))+T(' żaden nowy skan nie jest jeszcze na stronie.',' no new scan is on the site yet.')+'</p>');
  o+='<h2>'+T('Gry dziennie','Games per day')+'</h2>'+gpdCtl(S,st)+'<div class="chart" id="gpd"></div><p class="dim small">'+
   T('Linia ciągła: gry w rankingu Battle.net między dwoma kolejnymi skanami trybu, podzielone przez czas między skanami (liczone z graczy obecnych w obu skanach). Linia przerywana: gry dziennie na W3Champions (dni UTC). Znormalizowane, jak na W3Champions: gry 2v2 i FFA liczone podwójnie, 3v3 potrójnie, 4v4 poczwórnie (AT tak samo), żeby porównać popularność trybów.',
    'Solid line: Battle.net ladder games between two consecutive scans of a mode, divided by the time between the scans (counted from players present in both scans). Dashed line: games per day on W3Champions (UTC days). Normalized, as on W3Champions: 2v2 and FFA games count twice, 3v3 three times, 4v4 four times (AT the same), to compare how popular the modes are.')+'</p>'+
   '<p class="dim small">'+T('Wszystkie (niebieska): suma 8 trybów Battle.net, każda gra liczona raz - tryby to osobne kolejki (gry AT nie wchodzą do rankingu RT). Część kropkowana: któryś tryb nie miał w tym czasie okna między skanami, więc wzięte jest jego najbliższe zmierzone tempo. W3Champions (złota, przerywana): jego tryby melee razem (1v1, 2v2, 4v4, FFA), bez normalizacji i bez gier na mapach własnych. W3Champions nie ma trybów AT, a w 2v2 i FFA gra się tam bardzo rzadko.','All (blue): the 8 Battle.net modes summed, every game counted once - the modes are separate queues (AT games do not count on the RT ladder). Dotted part: some mode had no window between scans at that time, so its nearest measured rate is used. W3Champions (gold, dashed): its melee modes together (1v1, 2v2, 4v4, FFA), without normalization and without custom-map games. W3Champions has no AT modes, and 2v2 and FFA are rarely played there.')+'</p>';
- if(Object.keys(S.ppd||{}).length)o+='<h2>'+T('Gracze dziennie','Players per day')+'</h2>'+ppdCtl(S,st)+'<div class="chart" id="ppd"></div><p class="dim small">'+
-  T('Gracze = unikalne BattleTagi, które rozegrały co najmniej jedną grę między dwoma skanami trybu (w AT: odczytani członkowie drużyn, które grały). Wszystkie (niebieska, punkty = dni skanów): każdy gracz liczony raz, nawet gdy grał w kilku trybach; pełny punkt = tego dnia zeskanowano wszystkie tryby. Wpisy bez odczytanego BattleTaga nie są liczone (są w dymku). Linia kropkowana: okno krótsze niż 18 h albo dłuższe niż 30 h - liczy graczy z całego okna, nie z jednej doby.','Players = unique BattleTags that played at least one game between two consecutive scans of a mode (AT: the read members of the teams that played). All (blue, points = scan days): every player counted once, even when they played several modes; a filled point = every mode was scanned that day. Entries without a read BattleTag are not counted (they are in the tooltip). Dotted line: a window shorter than 18 h or longer than 30 h - it counts the players of the whole window, not of one day.')+'</p>';     // Saul 04.11
  o+=upSec(S);
  o+='<h2>'+T('Rozkład MMR','MMR distribution')+'</h2>'+distCtl(S,st)+'<div class="chart" id="dist"></div>';     // Saul 03.11: under Games per day
  o+='<h2>'+T('MMR całej puli graczy','MMR of the whole player pool')+'</h2>'+poolCtl(S,st)+'<div id="poolc"></div><div class="chart" id="pool"></div><div id="poolt"></div>';
+ if((S.ppd||[]).length)o+='<h2>'+T('Gracze dziennie','Players per day')+'</h2><div class="chart" id="ppd"></div><p class="dim small">'+     // Saul 22.12: at the bottom
+  T('Ilu różnych graczy (BattleTagów) zagrało danego dnia co najmniej jedną grę w rankingu Battle.net, we wszystkich 8 trybach razem. Każdy gracz liczy się raz, nawet gdy grał w kilku trybach albo gdy dzień miał kilka skanów. Pusty punkt: skany nie objęły całej doby w każdym trybie, liczba jest przybliżona. Przerwa w linii: brakuje całego trybu.','How many different players (BattleTags) played at least one Battle.net ladder game that day, in all 8 modes together. Every player counts once, even with games in several modes or on a day with several scans. Hollow point: the scans did not cover the whole day in every mode, so the number is approximate. Break in the line: a whole mode is missing.')+'</p>';
  // Saul 13.11: 'List of scans on the site' removed from the page - the 'Scans on the site' grid is enough (scanTable kept, not called)
  root.innerHTML=o;
  statsDraw(S,st);
- root.querySelectorAll('[data-pp]').forEach(function(b){b.onclick=function(){var m=b.dataset.pp;st.pp[m]=!st.pp[m];b.classList.toggle('off',!st.pp[m]);ppdDraw(S,st)}});
  root.querySelectorAll('[data-gm]').forEach(function(b){b.onclick=function(){var m=b.dataset.gm;st.gm[m]=!st.gm[m];b.classList.toggle('off',!st.gm[m]);gpdDraw(S,st)}});
  root.querySelectorAll('[data-sw]').forEach(function(b){b.onclick=function(){var k=b.dataset.sw;st[k]=!st[k];b.classList.toggle('on',st[k]);b.setAttribute('aria-pressed',st[k]?'true':'false');gpdDraw(S,st)}});
  root.querySelectorAll('[data-pm]').forEach(function(b){b.onclick=function(){st.pm=b.dataset.pm;root.querySelectorAll('[data-pm]').forEach(function(x){x.classList.toggle('on',x.dataset.pm==st.pm)});poolDraw(S,st)}});
@@ -824,7 +802,8 @@ function homePage(){
  o+='<div class="card"><b>'+m.rows.toLocaleString()+'</b><span>'+T('wierszy rankingu 1v1','1v1 ladder rows')+'</span></div>';
  o+='<div class="card"><b>'+m.mmr_max+'</b><span>'+T('najwyższe MMR (1v1)','highest MMR (1v1)')+'</span></div>';
  o+='<div class="card"><b>'+m.mmr_median+'</b><span>'+T('mediana MMR','median MMR')+'</span></div>';
- o+='<div class="card"><b>'+m.date+'</b><span>'+T('data skanu','scan date')+'</span></div></div>';
+ var se=(((D.stats||{}).scans||[]).filter(function(x){return x[0]=='1v1'&&x[1]==m.date})[0]||[])[7],q=new Date(se*1000),sd=se?q.getFullYear()+'-'+sp2(q.getMonth()+1)+'-'+sp2(q.getDate()):m.date.slice(0,10);     // Boss 22.12: the letter of a second scan (2026-12-22b) is ours - visitors get the hour
+ o+='<div class="card"><b>'+esc(sd)+'</b><span>'+T('data skanu','scan date')+(se?' · '+shm(se):'')+'</span></div></div>';
  o+='<h2>'+T('Podział ras (1v1)','Race split (1v1)')+'</h2><div class="cards">';
  var known=0;D.races.forEach(function(r){var n=rc_[r]||0;known+=n;o+='<div class="card"><b class="'+RC[r]+'">'+Math.round(n/m.rows*100)+'%</b><span>'+esc(rn(r))+' · '+n.toLocaleString()+'</span></div>'});
  var unread=Math.max(0,m.rows-known);if(unread)o+='<div class="card"><b>'+unread.toLocaleString()+'</b><span>'+T('rasa nieodczytana','race not read')+'</span></div>';
