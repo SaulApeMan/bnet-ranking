@@ -21,7 +21,7 @@ function ico(p,big){return'<img src="'+(big?"icons-large/p":"icons/icon-p")+("00
 function nm(p){return p[17]?'<a href="player.html?p='+p[17]+'">'+h(p[0])+"</a>":h(p[0])}
 function row(y){var x=M[m],p=y[1];return'<li data-p="'+P.indexOf(p)+'"'+(p===me?' class="me"':"")+'><b class="pl">#'+f(y[2])+"</b>"+ico(p)+'<span class="hn"><i>'+nm(p)+"</i><small>"+x.d(p,r)+'</small></span><small class="sd">'+day(p)+'</small><strong>'+x.b(y[0],p,r)+"</strong></li>"}
 function draw(go){var x=M[m];if(!x.r)r=-1;var a=list(m,r),o="";
-$(".ht").textContent=t(x.t);$(".hs").innerHTML=(r<0?"":rn(r)+" · ")+h(t(x.s))+" · <span>"+h(t("players",{n:f(a.length)}))+"</span>";
+$(".ht").textContent=t(x.t);$(".hs").innerHTML=(r<0?"":rn(r)+" · ")+h(t(r>=0&&m<2?x.s+"r":x.s))+" · <span>"+h(t("players",{n:f(a.length)}))+"</span>";
 $(".rf_").innerHTML=x.r?[-1,0,1,2,3,4].map(function(i){return'<button type="button" data-r="'+i+'" aria-pressed="'+(i==r)+'">'+(i<0?t("allr"):h(B.race(i)))+"</button>"}).join(""):"";$(".rf_").hidden=!x.r;
 $(".pod").innerHTML=[1,0,2].map(function(i){var y=a[i],p=y[1];return'<div class="p'+(i+1)+(p===me?" me":"")+'" data-p="'+P.indexOf(p)+'"><div class="pi">'+ico(p,1)+"<b>"+y[2]+'</b></div><div class="hn"><i>'+nm(p)+"</i></div><strong>"+x.b(y[0],p,r)+"</strong><small>"+x.d(p,r)+"</small></div>"}).join("");
 o=a.slice(3,100).map(row).join("");var j=me?a.findIndex(function(y){return y[1]===me}):-1;
