@@ -1,4 +1,3 @@
-// profile page: player.html?p=CODE ; the player's pack data/p/XX.js is loaded by the code's first two characters
 (function(){
 var B=window.PB,t=B.t,num=B.num,esc=B.esc,app=document.getElementById("app"),code=(B.QS.get("p")||"").toLowerCase(),P=null,CH={},tab="",want=null,pick_={},race_={},row_={},team=0,fil="All";
 var $=function(s){return document.querySelector(s)},all=function(s){return [].slice.call(document.querySelectorAll(s))};
@@ -7,6 +6,7 @@ function lab(m){return m==="All"?t("all"):m.replace("-arranged"," AT")}
 function isAT(m){return m.indexOf("arranged")>0}
 function rn(i){return'<em style="color:'+B.RC[i]+'">'+esc(B.race(i))+"</em>"}
 function day(c,i){var d=B.dt(c.d0);d.setUTCDate(d.getUTCDate()+i);return d}
+function est(c,i){return!!c.es&&c.es.indexOf(i)>=0}
 function steps(lo,hi,n,whole){var r=(hi-lo)/n||1,p=Math.pow(10,Math.floor(Math.log(r)/Math.LN10)),s=[1,2,5,10].map(function(k){return k*p}).filter(function(k){return k>=r*.999})[0];return whole?Math.max(1,s):s}
 function draw(box,c,k){
   var W=box.clientWidth,H=box.clientHeight,n=c.games.length,bars=k==="games",flip=k==="place";
@@ -30,9 +30,9 @@ function draw(box,c,k){
   if(bars){
     var bw=Math.max(1,Math.min(24,w-2));
     v.forEach(function(x,i){if(!x)return;var y=Y(x),h=H-b-y,rr=Math.min(3,h,bw/2),x0=X(i)-bw/2;
-      s+='<path class="br" data-i="'+i+'" d="M'+f1(x0)+" "+f1(H-b)+"v"+f1(rr-h)+"q0 "+f1(-rr)+" "+f1(rr)+" "+f1(-rr)+"h"+f1(bw-2*rr)+"q"+f1(rr)+" 0 "+f1(rr)+" "+f1(rr)+"v"+f1(h-rr)+'z"/>'});
+      s+='<path class="br"'+(est(c,i)?' opacity=".5"':"")+' data-i="'+i+'" d="M'+f1(x0)+" "+f1(H-b)+"v"+f1(rr-h)+"q0 "+f1(-rr)+" "+f1(rr)+" "+f1(-rr)+"h"+f1(bw-2*rr)+"q"+f1(rr)+" 0 "+f1(rr)+" "+f1(rr)+"v"+f1(h-rr)+'z"/>'});
     var av=v.reduce(function(p,x){return p+x},0)/n,ay=Y(av);
-    s+='<line class="rf" x1="'+l+'" x2="'+(W-r)+'" y1="'+f1(ay)+'" y2="'+f1(ay)+'"/><text class="v" x="'+(W-r+5)+'" y="'+f1(ay+4)+'">'+t("av")+" "+(av>=10?Math.round(av):av.toFixed(1))+"</text>"
+    s+='<line class="rf" x1="'+l+'" x2="'+(W-r)+'" y1="'+f1(ay)+'" y2="'+f1(ay)+'"/><text class="v" x="'+(W-r+5)+'" y="'+f1(ay+4)+'">'+t("av")+" "+(av>=10?Math.round(av):B.dec(av,1))+"</text>"
   }else{
     var seg=[],cur=null;
     v.forEach(function(x,i){if(x===null)return;if(!cur){cur=[];seg.push(cur)}cur.push(i)});
@@ -40,7 +40,7 @@ function draw(box,c,k){
       if(g.length<2)s+='<circle class="dt" r="4" cx="'+f1(X(g[0]))+'" cy="'+f1(Y(v[g[0]]))+'"/>';
       else{if(k==="mmr")s+='<path class="ar" d="'+d+"V"+(H-b)+"H"+f1(X(g[0]))+'z"/>';s+='<path class="ln" d="'+d+'"/>'}});
     var e=has[has.length-1];
-    if(k==="mmr"){                                    // the same days as the Lowest / Highest tiles
+    if(k==="mmr"){
       var li=v.indexOf(lo),hn=v.lastIndexOf(hi),mark=function(i,c1,up){var x=X(i),y=Y(v[i]),low=!up&&y+20>H-b-3;s+='<circle class="dt '+c1+'" r="5" cx="'+f1(x)+'" cy="'+f1(y)+'"/><text class="v" x="'+f1(low?(x>W/2?x-10:x+10):Math.max(l+18,Math.min(W-r-14,x)))+'" y="'+f1(up?Math.max(11,y-10):low?y-1:y+20)+'" text-anchor="'+(low?(x>W/2?"end":"start"):"middle")+'">'+v[i]+"</text>"};
       if(hi!==lo){mark(hn,"up",1);mark(li,"dn",0)}
     }
@@ -53,7 +53,7 @@ function draw(box,c,k){
   function off(){at=-1;tip.hidden=true;g.innerHTML="";[].forEach.call(svg.querySelectorAll(".on"),function(x){x.classList.remove("on")})}
   function show(i){
     off();i=Math.max(0,Math.min(n-1,i));while(i&&v[i]===null&&has[0]<i)i--;at=i;var x=v[i],d=day(c,i),m;
-    if(bars)m=x?B.gm(x):t("nogames");
+    if(bars)m=x?(est(c,i)?"≈ ":"")+B.gm(x):t("nogames");
     else m=x===null?t("noscan"):k==="mmr"?"MMR "+x:"#"+num(x);
     tip.innerHTML="<b>"+m+"</b><small>"+esc(B.wk(d)+", "+B.dl(d))+"</small>";
     if(bars){var o=svg.querySelector('[data-i="'+i+'"]');if(o)o.classList.add("on")}
@@ -65,49 +65,50 @@ function draw(box,c,k){
   svg.onkeydown=function(ev){var s=ev.key==="ArrowLeft"?-1:ev.key==="ArrowRight"?1:0;if(s){ev.preventDefault();show(at<0?n-1:at+s)}}
 }
 function full(x){if(!x||!x.r)return x;var o=[],i,k;for(i=0;i<x.r.length;i+=2)for(k=0;k<x.r[i+1];k++)o.push(x.r[i]);return o}
-function data(){                                      // numbers of the chosen tab (AT: of the chosen team), unpacked once
+function data(){
   var c=CH[tab];if(Array.isArray(c))c=c[team=pick_[tab]||0];else if(c&&c.s&&race_[tab]!=null)c=mine(race_[tab])[row_[tab+race_[tab]]||0];
   if(c&&!c.games){["cn","mmr","place"].forEach(function(k){c[k]=full(c[k])});c.games=c.cn.slice(Math.round((B.dt(c.d0)-B.dt(c.cb))/864e5)).map(function(x){return x||0})}
   return c
 }
 function heat(c){
   var top=Math.max.apply(0,[5].concat(c.cn.map(function(x){return x||0}))),C=[[0,"#2a231a","#a39477"],[1,"#4a3a17","#e8dcc2"],[top*.25,"#70551a","#fff3d6"],[top*.45,"#a37c1d","#14110d"],[top*.65,"#d9a521","#14110d"],[top*.85,"#ffd76a","#14110d"]];
-  var b=B.dt(c.cb),sh=(b.getUTCDay()+6)%7,s='<div class="cs" tabindex="0" role="region" aria-label="'+esc(t("gpd"))+'"><div class="cal"><span class="hd"></span>',i,k;
+  var b=B.dt(c.cb),off=c.cn.length-c.games.length,sh=(b.getUTCDay()+6)%7,s='<div class="cs" tabindex="0" role="region" aria-label="'+esc(t("gpd"))+'"><div class="cal"><span class="hd"></span>',i,k;
   for(k=1;k<8;k++)s+='<span class="hd">'+esc(B.wk(new Date(Date.UTC(2026,10,1+k))))+"</span>";
   for(i=-sh;i<c.cn.length;i+=7){
     s+='<span class="cw">'+esc(B.dl(new Date(b.getTime()+i*864e5)))+"</span>";
     for(k=i;k<i+7;k++){
       var n=c.cn[k];if(n==null){s+="<i></i>";continue}
       var z=C.filter(function(q){return n>=q[0]}).pop(),d=new Date(b.getTime()+k*864e5);
-      s+='<b style="background:'+z[1]+";color:"+z[2]+'" title="'+esc(B.wk(d)+", "+B.dl(d)+": "+(n?B.gm(n):t("nogames")))+'">'+(n||"–")+"</b>"
+      s+='<b style="background:'+z[1]+";color:"+z[2]+'" title="'+esc(B.wk(d)+", "+B.dl(d)+": "+(n?(est(c,k-off)?"≈ ":"")+B.gm(n):t("nogames")))+'">'+(n||"–")+"</b>"
     }
   }
   return s+"</div></div>"
 }
-function cols(x,say){                                 // columns with a name below and a value above: [name, value, small line, tooltip]
+function cols(x,say){
   var top=Math.max.apply(0,x.map(function(y){return y[1]}).concat(.001));
   return '<div class="cg" role="img" aria-label="'+esc(say+": "+x.map(function(y){return y[3]}).join(", "))+'">'+x.map(function(y){return '<div title="'+esc(y[3])+'"'+(y[1]===top?' class="top"':"")+"><b>"+y[2]+'</b><u><i style="height:'+(y[1]?Math.max(1.5,100*y[1]/top):0).toFixed(1)+'%"></i></u><span>'+esc(y[0])+"</span></div>"}).join("")+"</div>"
 }
 function modes(c){return cols(c.md.map(function(y){var p=100*y[1]/c.g;return[lab(y[0]),y[1],num(y[1])+"<small>"+(p<1?"<1":Math.round(p))+"%</small>",lab(y[0])+": "+B.gm(y[1])]}),t("modes"))}
-function week(c){                                     // games of an average Monday, Tuesday ... ; a day without a scan does not count
+function week(c){
   var s=[0,0,0,0,0,0,0],n=[0,0,0,0,0,0,0],o=c.cn.length-c.games.length;
   c.games.forEach(function(x,i){if(c.cn[i+o]==null)return;var k=(day(c,i).getUTCDay()+6)%7;s[k]+=x;n[k]++});
-  return cols(s.map(function(x,k){var a=n[k]?x/n[k]:0,z=a>=10?String(Math.round(a)):a?Math.max(a,.1).toFixed(1):"0",d=B.wk(new Date(Date.UTC(2026,10,2+k)));return[d,a,z,d+": "+z]}),t("wdays")+", "+t("gpd"))
+  return cols(s.map(function(x,k){var a=n[k]?x/n[k]:0,z=a>=10?String(Math.round(a)):a?B.dec(Math.max(a,.1),1):"0",d=B.wk(new Date(Date.UTC(2026,10,2+k)));return[d,a,z,d+": "+z]}),t("wdays")+", "+t("gpd"))
 }
 function mine(r){return CH[tab].s.filter(function(s){return s.x[1]===r})}
-function races(){                                     // solo modes: all rows together, one race, one of its ladder rows (best place first)
+function races(){
   var S=CH[tab].s,on=race_[tab],R=[0,1,2,3,4].filter(function(i){return S.some(function(s){return s.x[1]===i})}),x=on==null?[]:mine(on);
   return '<div class="tb rcs"><button type="button" data-r="" aria-pressed="'+(on==null)+'">'+esc(t("all"))+"</button>"+R.map(function(i){return '<button type="button" data-r="'+i+'" style="--c:'+B.RC[i]+'" aria-pressed="'+(i===on)+'">'+esc(B.race(i))+"</button>"}).join("")+"</div>"+
     (x.length>1?'<div class="tb rws">'+x.map(function(s,i){return '<button type="button" data-w="'+i+'" aria-pressed="'+(i===(row_[tab+on]||0))+'"><b>'+(s.x[2]==null?"–":s.x[2])+"</b> #"+num(s.x[0])+"</button>"}).join("")+"</div>":"")
 }
-function menu(){                                      // teams by ladder place, the best first
+function menu(){
   var A=CH[tab],x=A[team].t;
   return '<div class="ts"><button class="tsb" type="button" aria-haspopup="listbox" aria-expanded="false"'+(A.length<2?" disabled":"")+' title="'+esc(x[1])+'"><span><b>'+esc(t("withx",{x:x[1]}))+"</b><small>"+B.gm(x[2])+'</small></span><strong>#'+num(x[0])+'</strong><svg viewBox="0 0 14 9"><path d="M1 1l6 6 6-6"/></svg></button><div class="tsl" role="listbox" aria-label="'+esc(t("team"))+'" hidden>'+
     A.map(function(c,i){var y=c.t;return '<button type="button" role="option" data-i="'+i+'" aria-selected="'+(i===team)+'" title="'+esc(y[1])+'"><b>#'+num(y[0])+"</b><span>"+esc(y[1])+"</span><small>"+B.gm(y[2])+"</small></button>"}).join("")+"</div></div>"
 }
-function chart(){                                     // the chosen chart stays when the mode or the team changes; All has no MMR and no place
+function chart(){
   var c=data(),bs=all(".vw button"),on=bs.filter(function(b){return b.dataset.v===want})[0]||bs[0],g=$(".gb");if(!g||!c)return;
   bs.forEach(function(b){b.setAttribute("aria-pressed",b===on)});
+  $(".esn").hidden=on.dataset.v!=="games"||!c.games.some(function(x,i){return x&&est(c,i)});
   if(on.dataset.v==="modes"||on.dataset.v==="wdays")g.innerHTML=(on.dataset.v==="modes"?modes:week)(c);
   else if(on.dataset.v==="heat"){g.innerHTML=heat(c);all(".cs").forEach(function(x){x.scrollTop=x.scrollHeight})}else draw(g,c,on.dataset.v)
 }
@@ -120,11 +121,12 @@ function tiles(c){
   }else{
     var h=[];c.mmr.forEach(function(y,i){if(y!==null)h.push([y,i])});
     var lo=h.reduce(function(a,b){return!a||b[0]<a[0]?b:a},null),hi=h.reduce(function(a,b){return!a||b[0]>=a[0]?b:a},null),r=c.r==null?"":" · "+rn(c.r);
-    mm=h.length?[[t("low"),lo[0],B.dl(day(c,lo[1]))],[t("avg")+r,Math.round(h.reduce(function(a,b){return a+b[0]},0)/h.length),t("since",{d:d0})],[t("high"),hi[0],B.dl(day(c,hi[1]))]]:[[t("low"),"–",""],[t("avg"),"–",""],[t("high"),"–",""]]
+    var ex=function(k,o){var y=c[k];return y?[t(k==="lo"?"low":"high"),y[0],B.dl(B.dt(y[1]))+(y[2]==null?"":" · "+B.race(y[2]))+(y[3]==null?"":" #"+num(y[3]))]:[t(k==="lo"?"low":"high"),o[0],B.dl(day(c,o[1]))]};
+    mm=h.length?[ex("lo",lo),[t("avg")+r,Math.round(h.reduce(function(a,b){return a+b[0]},0)/h.length),t("since",{d:d0})],ex("hi",hi)]:[[t("low"),"–",""],[t("avg"),"–",""],[t("high"),"–",""]]
   }
   var cl=["lo","av1","hi"],rec=c.rec&&B.dt(c.rec[1]);
-  var tl=[[t("gpd"),x>=10?Math.round(x):g?Math.max(x,.1).toFixed(1):"0",t("gin",{g:B.gm(g),n:B.dn(n)})],[t("dwg"),Math.floor(100*played/n)+"%",t("ofd",{a:played,n:B.dn(n)})],
-    [t("row"),B.dn(cur),t("longest",{d:d0,x:best})],[t("most"),c.rec?c.rec[0]:"–",rec?B.wk(rec)+", "+B.dl(rec):g?"":t("nosince",{d:d0})]];
+  var tl=[[t("gpd"),x>=10?Math.round(x):g?B.dec(Math.max(x,.1),1):"0",t("gin",{g:B.gm(g),n:B.dn(n)})],[t("dwg"),Math.floor(100*played/n)+"%",t("ofd",{a:played,n:B.dn(n)})],
+    [t("row"),B.dn(cur,1),t("longest",{d:d0,x:best})],[t("most"),c.rec?c.rec[0]:"–",rec?B.wk(rec)+", "+B.dl(rec):g?"":t("nosince",{d:d0})]];
   return '<div class="mm'+(c.fm?" aa":"")+'"'+(mm.length<3?' style="grid-template-columns:1fr 1fr"':"")+">"+mm.map(function(y,i){return '<div class="'+(c.fm?"":cl[i])+'"><span>'+y[0]+"</span><b>"+y[1]+"</b><small>"+esc(y[2])+"</small></div>"}).join("")+'</div><div class="tls">'+
     tl.map(function(y){return '<div class="tl"><span>'+y[0]+"</span><b>"+y[1]+"</b><small>"+esc(y[2])+"</small></div>"}).join("")+"</div>"+
     (c.wd?'<div class="tl wd"><span>'+(tab==="All"?t("mactall"):t("mact",{m:lab(tab)}))+"</span><b>"+(c.wd[0]?"#"+num(c.wd[0]):"–")+"</b><small>"+(c.wd[0]?t("ofp",{n:num(c.wd[1])}):t("nogames"))+"</small></div>":"")
@@ -132,7 +134,7 @@ function tiles(c){
 function view(){
   var p=$(".am"),c=p&&data();if(!c)return;
   var V=(c.mmr?[["mmr","MMR"],["place",t("ranking")]]:[]).concat([["games",t("games")]],c.md?[["modes",t("modes")]]:[["wdays",t("wdays")]],[["heat",t("heat")]]);
-  p.innerHTML=(Array.isArray(CH[tab])?menu():CH[tab].s?races():"")+tiles(c)+'<div class="bx cb"><div class="tb vw">'+V.map(function(x){return '<button type="button" data-v="'+x[0]+'">'+x[1]+"</button>"}).join("")+'</div><div class="gb"></div></div>';
+  p.innerHTML=(Array.isArray(CH[tab])?menu():CH[tab].s?races():"")+tiles(c)+'<div class="bx cb"><div class="tb vw">'+V.map(function(x){return '<button type="button" data-v="'+x[0]+'">'+x[1]+"</button>"}).join("")+'</div><div class="gb"></div><p class="nt esn" hidden>'+esc(t("estb"))+"</p></div>";
   all(".vw button").forEach(function(b){b.onclick=function(){want=b.dataset.v;chart()}});
   all(".rcs button").forEach(function(b){b.onclick=function(){var r=b.dataset.r;race_[tab]=r===""?null:+r;view();$('.rcs [data-r="'+r+'"]').focus()}});
   all(".rws button").forEach(function(b){b.onclick=function(){var w=b.dataset.w;row_[tab+race_[tab]]=+w;view();$('.rws [data-w="'+w+'"]').focus()}});
@@ -150,7 +152,7 @@ function view(){
   chart()
 }
 function chips(names,on){return [false,true].map(function(at){var x=names.filter(function(m){return isAT(m)===at});return x.length?'<span class="grp">'+x.map(function(m){return '<button type="button" data-m="'+m+'" aria-pressed="'+(m===on)+'">'+esc(lab(m))+"</button>"}).join("")+"</span>":""}).join("")}
-function mates(r){                                    // "with A, B": a partner with a profile of his own is a link to it (Saul 23.12)
+function mates(r){
   var n=String(r[1]).split(", "),c=r[7];
   if(!c||c.length!==n.length)return esc(t("withx",{x:r[1]}));
   return esc(t("withx",{x:"\u0001"})).split("\u0001").join(n.map(function(y,i){return /^[0-9a-f]{8}$/.test(c[i])?'<a class="plk" href="player.html?p='+c[i]+'">'+esc(y)+"</a>":esc(y)}).join(", "))
@@ -178,7 +180,7 @@ function icons(){
 }
 function life(){
   var Z=P.life,f=function(x){return x==null?"–":num(x)},row=function(n,w,l,c,k){return '<tr class="'+(k||"")+'"><td style="color:'+c+'">'+esc(n)+"</td><td>"+f(w)+"</td><td>"+f(l)+"</td><td>"+(w==null||l==null||!(w+l)?"–":Math.floor(100*w/(w+l))+"%")+"</td></tr>"};
-  return '<div class="bx ls"><h2>'+t("life")+"</h2><p>"+esc(Z?t("scanned",{d:B.dl(B.dt(P.sd),{year:"numeric"})}):t("notread"))+"</p></div>"+(Z?'<div class="bx"><table><tr><th>'+t("race")+"</th><th>"+t("wins")+"</th><th>"+t("losses")+"</th><th>"+t("winp")+"</th></tr>"+
+  return '<div class="bx ls"><h2>'+t("life")+"</h2><p>"+esc(Z?t("scanned",{d:B.dl(B.dt(P.sd),{year:"numeric"})}):P.lz?t(P.lz[1]?"allzero":"again",{d:B.dl(B.dt(P.lz[0]),{year:"numeric"})}):t("notread"))+"</p></div>"+(Z?'<div class="bx"><table><tr><th>'+t("race")+"</th><th>"+t("wins")+"</th><th>"+t("losses")+"</th><th>"+t("winp")+"</th></tr>"+
     [0,1,2,3,4].map(function(i){return row(B.race(i),Z[2*i],Z[2*i+1],B.RC[i])}).join("")+row(t("total"),Z[10],Z[11],"var(--ink)","total")+row(t("tourn"),Z[12],Z[13],"#f0c93a")+"</table></div>":"")
 }
 function fit(){var n=$(".id h2"),z=27;if(!n)return;n.style.lineHeight="1.2";n.style.fontSize=z+"px";while(n.offsetHeight>z*1.9&&z>17)n.style.fontSize=--z+"px"}
@@ -187,7 +189,7 @@ function tabs(){
   var w=0,free=x.clientWidth-32-x.querySelector("h1").offsetWidth-10,g=b.querySelectorAll(".grp");[].forEach.call(g,function(y){w+=y.offsetWidth+4});
   if(g.length>1&&w>free-128){b.classList.add("two");w=Math.max(g[0].offsetWidth,g[1].offsetWidth)}if(w>free-128)o.style.display="none"
 }
-function idle(){                                                 // no game in our scans: say it, with the day
+function idle(){
   var z=P.z||[3],d=z[1]&&B.dl(B.dt(z[1]),{year:"numeric"});
   return '<div class="bx idle"><b>'+esc(z[0]===3?t("zout"):t(z[0]===1?"zlast":"zno",{d:String(d).split(" ").join(String.fromCharCode(160))}))+"</b><span>"+esc(t(["zstart","zafter","zfirst","zback"][z[0]]))+"</span></div>"
 }

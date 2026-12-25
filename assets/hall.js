@@ -1,9 +1,7 @@
-// Hall of Fame: rows [name, icon, scan date, ten race numbers, wins, losses, tournament wins, losses, profile code]
 (function(){var B=window.PB,P=window.HALL,t=B.t,RC=B.RC,f=B.num,h=B.esc,app=document.getElementById("app"),$=function(s){return app.querySelector(s)};
-var pc=function(w,l){return(Math.floor(1000*w/(w+l))/10).toFixed(1)+"%"},day=function(p){return B.dl(B.dt(p[2]))},
+var pc=function(w,l){return B.dec(Math.floor(1000*w/(w+l))/10,1)+"%"},day=function(p){return B.dl(B.dt(p[2]))},
 W=function(p,r){return r<0?p[13]:p[3+2*r]},L=function(p,r){return r<0?p[14]:p[4+2*r]},K=function(p,r){return W(p,r)!=null&&L(p,r)!=null},G=function(p,r){return W(p,r)+L(p,r)},
 rg=function(p){var a=[];for(var i=0;i<5;i++)a.push(K(p,i)?G(p,i):null);return a},wl=function(p,r){return B.wl(W(p,r),L(p,r))},rn=function(i){return'<em style="color:'+RC[i]+'">'+h(B.race(i))+"</em>"};
-// a category: g group, t name, s note (keys of the texts), r race filter works, q who counts, v value, b label, d detail
 var M=[{g:"g1",t:"a1",s:"b1",r:1,q:function(p,r){return K(p,r)&&G(p,r)>0},v:G,b:function(v){return f(v)},d:wl},
 {t:"a2",s:"b2",r:1,q:function(p,r){return K(p,r)&&W(p,r)>0},v:W,b:function(v){return f(v)},d:wl},
 {t:"a3",s:"b3",r:1,q:function(p,r){return K(p,r)&&G(p,r)>=1000},v:function(p,r){return W(p,r)/G(p,r)},b:function(v,p,r){return pc(W(p,r),L(p,r))},d:wl},
@@ -11,7 +9,7 @@ var M=[{g:"g1",t:"a1",s:"b1",r:1,q:function(p,r){return K(p,r)&&G(p,r)>0},v:G,b:
 {t:"a5",s:"b5",r:1,q:function(p,r){return K(p,r)&&L(p,r)>0},v:L,b:function(v){return f(v)},d:wl},
 {g:"g2",t:"a6",s:"b6",q:function(p){return rg(p).indexOf(null)<0&&Math.max.apply(0,rg(p))==G(p,-1)},v:function(p){return G(p,-1)},b:function(v){return f(v)},d:function(p){var a=rg(p);return rn(a.indexOf(Math.max.apply(0,a)))+" · "+wl(p,-1)}},
 {t:"a7",s:"b7",q:function(p){var a=rg(p);return a.indexOf(null)<0&&Math.min.apply(0,a)>0},v:function(p){return Math.min.apply(0,rg(p))},b:function(v){return f(v)},d:function(p){return rg(p).map(function(n,i){return'<em title="'+h(B.race(i))+'" style="color:'+RC[i]+'">'+f(n)+"</em>"}).join(" · ")}},
-{t:"a8",s:"b8",q:function(p){return G(p,-1)>=10000},v:function(p){return-Math.abs(W(p,-1)/G(p,-1)-.5)},b:function(v,p){return(100*W(p,-1)/G(p,-1)).toFixed(2)+"%"},d:function(p){return wl(p,-1)}},
+{t:"a8",s:"b8",q:function(p){return G(p,-1)>=10000},v:function(p){return-Math.abs(W(p,-1)/G(p,-1)-.5)},b:function(v,p){return B.dec(100*W(p,-1)/G(p,-1),2)+"%"},d:function(p){return wl(p,-1)}},
 {g:"g3",t:"a9",s:"b9",q:function(p){return p[15]>0},v:function(p){return p[15]},b:function(v){return f(v)},d:function(p){return B.wl(p[15],p[16])}},
 {t:"a10",s:"b10",q:function(p){return p[15]!=null&&p[15]+p[16]>=50},v:function(p){return p[15]/(p[15]+p[16])},b:function(v,p){return pc(p[15],p[16])},d:function(p){return B.wl(p[15],p[16])}}];
 var C={},m=0,r=-1,me=null,ls=null;
@@ -46,7 +44,6 @@ a.sort(function(x,y){var i=x[0].toLowerCase(),j=y[0].toLowerCase();return(j===s)
 $(".fr").innerHTML=a.slice(0,7).map(function(p){return'<button type="button" data-p="'+P.indexOf(p)+'">'+ico(p)+"<span>"+h(p[0])+"</span><small>"+B.gm(G(p,-1))+"</small></button>"}).join("")+(s&&!a.length?"<p>"+h(t("nofind"))+"</p>":"")};
 $(".fi").onkeydown=function(e){var b=$(".fr button");if(e.key==="Enter"&&b)b.click();if(e.key==="Escape"){this.value="";$(".fr").innerHTML=""}};
 $(".fr").onclick=function(e){var b=e.target.closest("button");if(b){who(P[b.dataset.p]);draw(1)}};
-// circles and races
 var T=[30000,20000,10000,5000,1000].map(function(n){return[n,P.filter(function(p){return G(p,-1)>=n}).length]}),mx=T[4][1];
 var S=B.RN.map(function(n,i){var g=0;P.forEach(function(p){if(K(p,i))g+=G(p,i)});return[i,g]}),sg=S.reduce(function(a,x){return a+x[1]},0);S.sort(function(a,b){return b[1]-a[1]});
 $(".st").innerHTML='<div class="bx big"><strong>'+f(P.length)+'</strong><small>'+h(t("sofar"))+'</small></div><div class="bx sb"><h3>'+t("circles")+"</h3>"+T.map(function(x){return'<div class="br"><span>'+f(x[0])+'+</span><i><u style="width:'+Math.max(1.5,100*x[1]/mx)+'%"></u></i><b>'+f(x[1])+"</b></div>"}).join("")+
