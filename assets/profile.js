@@ -7,6 +7,7 @@ function isAT(m){return m.indexOf("arranged")>0}
 function rn(i){return'<em style="color:'+B.RC[i]+'">'+esc(B.race(i))+"</em>"}
 function day(c,i){var d=B.dt(c.d0);d.setUTCDate(d.getUTCDate()+i);return d}
 function est(c,i){return!!c.es&&c.es.indexOf(i)>=0}
+function gms(c,i,n){var r=c.rec;return(est(c,i)?"≈ ":"")+B.gm(n)+(r&&r.length>2&&day(c,i).toISOString().slice(0,10)===r[1]?" (≥ "+r[0]+")":"")}
 function steps(lo,hi,n,whole){var r=(hi-lo)/n||1,p=Math.pow(10,Math.floor(Math.log(r)/Math.LN10)),s=[1,2,5,10].map(function(k){return k*p}).filter(function(k){return k>=r*.999})[0];return whole?Math.max(1,s):s}
 function draw(box,c,k){
   var W=box.clientWidth,H=box.clientHeight,n=c.games.length,bars=k==="games",flip=k==="place";
@@ -53,7 +54,7 @@ function draw(box,c,k){
   function off(){at=-1;tip.hidden=true;g.innerHTML="";[].forEach.call(svg.querySelectorAll(".on"),function(x){x.classList.remove("on")})}
   function show(i){
     off();i=Math.max(0,Math.min(n-1,i));while(i&&v[i]===null&&has[0]<i)i--;at=i;var x=v[i],d=day(c,i),m;
-    if(bars)m=x?(est(c,i)?"≈ ":"")+B.gm(x):t("nogames");
+    if(bars)m=x?gms(c,i,x):t("nogames");
     else m=x===null?t("noscan"):k==="mmr"?"MMR "+x:"#"+num(x);
     tip.innerHTML="<b>"+m+"</b><small>"+esc(B.wk(d)+", "+B.dl(d))+"</small>";
     if(bars){var o=svg.querySelector('[data-i="'+i+'"]');if(o)o.classList.add("on")}
@@ -79,7 +80,7 @@ function heat(c){
     for(k=i;k<i+7;k++){
       var n=c.cn[k];if(n==null){s+="<i></i>";continue}
       var z=C.filter(function(q){return n>=q[0]}).pop(),d=new Date(b.getTime()+k*864e5);
-      s+='<b style="background:'+z[1]+";color:"+z[2]+'" title="'+esc(B.wk(d)+", "+B.dl(d)+": "+(n?(est(c,k-off)?"≈ ":"")+B.gm(n):t("nogames")))+'">'+(n||"–")+"</b>"
+      s+='<b style="background:'+z[1]+";color:"+z[2]+'" title="'+esc(B.wk(d)+", "+B.dl(d)+": "+(n?gms(c,k-off,n):t("nogames")))+'">'+(n||"–")+"</b>"
     }
   }
   return s+"</div></div>"
@@ -126,7 +127,7 @@ function tiles(c){
   }
   var cl=["lo","av1","hi"],rec=c.rec&&B.dt(c.rec[1]);
   var tl=[[t("gpd"),x>=10?Math.round(x):g?B.dec(Math.max(x,.1),1):"0",t("gin",{g:B.gm(g),n:B.dn(n)})],[t("dwg"),Math.floor(100*played/n)+"%",t("ofd",{a:played,n:B.dn(n)})],
-    [t("row"),B.dn(cur,1),t("longest",{d:d0,x:best})],[t("most"),c.rec?c.rec[0]:"–",rec?B.wk(rec)+", "+B.dl(rec):g?"":t("nosince",{d:d0})]];
+    [t("row"),B.dn(cur,1),t("longest",{d:d0,x:best})],[t("most"),c.rec?(c.rec.length>2?"≥ ":"")+c.rec[0]:"–",rec?B.wk(rec)+", "+B.dl(rec):g?"":t("nosince",{d:d0})]];
   return '<div class="mm'+(c.fm?" aa":"")+'"'+(mm.length<3?' style="grid-template-columns:1fr 1fr"':"")+">"+mm.map(function(y,i){return '<div class="'+(c.fm?"":cl[i])+'"><span>'+y[0]+"</span><b>"+y[1]+"</b><small>"+esc(y[2])+"</small></div>"}).join("")+'</div><div class="tls">'+
     tl.map(function(y){return '<div class="tl"><span>'+y[0]+"</span><b>"+y[1]+"</b><small>"+esc(y[2])+"</small></div>"}).join("")+"</div>"+
     (c.wd?'<div class="tl wd"><span>'+(tab==="All"?t("mactall"):t("mact",{m:lab(tab)}))+"</span><b>"+(c.wd[0]?"#"+num(c.wd[0]):"–")+"</b><small>"+(c.wd[0]?t("ofp",{n:num(c.wd[1])}):t("nogames"))+"</small></div>":"")
