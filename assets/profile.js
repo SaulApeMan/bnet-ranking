@@ -194,9 +194,16 @@ function idle(){
   var z=P.z||[3],d=z[1]&&B.dl(B.dt(z[1]),{year:"numeric"});
   return '<div class="bx idle"><b>'+esc(z[0]===3?t("zout"):t(z[0]===1?"zlast":"zno",{d:String(d).split(" ").join(String.fromCharCode(160))}))+"</b><span>"+esc(t(["zstart","zafter","zfirst","zback"][z[0]]))+"</span></div>"
 }
+function head(){
+  var add=function(n,a){var e=document.createElement(n);for(var k in a)e.setAttribute(k,a[k]);document.head.appendChild(e)};
+  if(!P)return add("meta",{name:"robots",content:"noindex"});
+  document.title=P.n+" · Battle.net Warcraft 3 Player Profile · SaulApeMan";
+  $("meta[property=\"og:title\"]").setAttribute("content",document.title);
+  $("meta[name=description]").setAttribute("content","Follow "+P.n+" on the Warcraft 3 ladder: current rank, MMR, wins and losses, and how it all changed day by day. Unofficial fan site.");
+  add("link",{rel:"canonical",href:"https://saulapeman.com/bnet-ranking/player.html?p="+code})
+}
 function page(){
   if(!P){app.innerHTML='<div class="pw"><div class="pf"><div class="bx tt"><h1>'+t("profile")+"</h1></div><p>"+esc(t("missing"))+'</p><p><a href="ranking.html">'+t("ranking")+"</a></p></div></div>";return}
-  document.title="SaulApeMan · "+P.n;
   var ks=Object.keys(CH);if(!CH[tab])tab=ks[0]||"";
   app.innerHTML='<div class="pw"><div><div class="pf"><div class="bx tt"><h1>'+t("profile")+"</h1>"+ORN+'</div><div class="bx id"><button class="av" type="button" aria-label="'+esc(t("show"))+'" title="'+esc(t("show"))+'"><img src="icons-large/'+P.ic+'.png" alt=""><span><svg viewBox="0 0 12 12"><path d="M0 0h5v5H0zM7 0h5v5H7zM0 7h5v5H0zM7 7h5v5H7z"/></svg></span></button><h2>'+esc(P.n)+"</h2></div>"+life()+'</div><button class="bk" type="button">'+t("back")+"</button></div>"+
     rank()+(ks.length?'<div class="pf ac"><div class="bx tt"><h1>'+t("activity")+'</h1><div class="tb'+(ks.length>1?" mny":"")+'">'+chips(ks,tab)+"</div>"+ORN+'</div><div class="am"></div></div>':'<div class="pf ac"><div class="bx tt"><h1>'+t("activity")+"</h1>"+ORN+"</div>"+idle()+"</div>")+
@@ -210,6 +217,6 @@ function page(){
 }
 document.addEventListener("click",function(ev){var l=$(".tsl");if(l&&!l.hidden&&!ev.target.closest(".ts")){l.hidden=true;$(".tsb").setAttribute("aria-expanded",false)}});
 addEventListener("resize",function(){fit();tabs();chart()});
-function go(){P=(window.PROFILES||{})[code]||null;CH=P?P.ch:{};B.start(page)}
+function go(){P=(window.PROFILES||{})[code]||null;CH=P?P.ch:{};head();B.start(page)}
 if(/^[0-9a-f]{8}$/.test(code)){var s=document.createElement("script");s.src="data/p/"+code.slice(0,2)+".js?v="+(document.body.getAttribute("data-v")||"");s.onload=s.onerror=go;document.head.appendChild(s)}else go();
 })();

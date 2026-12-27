@@ -3,6 +3,7 @@
 !.gitignore
 !.nojekyll
 !README.md
+!sitemap*.xml
 !index.html
 !ranking.html
 !hall-of-fame.html

@@ -16,6 +16,7 @@ may be wrong). The data are public ranking data from the game.
 
 ## Content
 - `*.html` - pages (index, ranking, records, icons, w3champions, activity, statistics, about)
+- `sitemap*.xml` - the list of pages for search engines
 - `assets/` - style, script and translations (`i18n.js`)
 - `data/site-data.js` - the complete data; the pages load the same data in pieces: `data/core.js`, `data/m-<mode>.js`, `data/w3c.js` (`data/hall.js`, `data/p/`, `data/profile-*.js`: player profiles and the Hall of Fame)
 - `icons/` - player icons
