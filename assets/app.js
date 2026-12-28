@@ -58,9 +58,40 @@ function knownMap(m){var k={};(m.known||[]).forEach(function(x){(k[x[0]]=k[x[0]]
 function knownBadge(ks,name){return (ks||[]).map(function(k){return knownBadge1(k,name)}).join('')}
 function knownBadge1(k,name){if(!k)return '';var same=name&&name.toLowerCase()==k[2].toLowerCase();
  return ' <span class="kn '+(k[1]=='p'?'kp':'kf')+'" title="'+esc(k[1]=='p'?T('Zawodowiec – czołówka rankingu Elo warcraft3.info','Pro player – top of the warcraft3.info Elo ranking'):T('Znany gracz','Famous player'))+': '+esc(k[2])+'">'+(k[1]=='p'?'PRO':'★')+(same?'':' · '+esc(k[2]))+'</span>'}
+function pgSlice(st,rows){st.pn=Math.max(1,Math.ceil(rows.length/100));st.pg=Math.min(Math.max(0,st.pg||0),st.pn-1);return rows.slice(st.pg*100,st.pg*100+100)}
+function pgBar(st,rows,F,all,b){
+ var nf=function(v){return v.toLocaleString(locFor())},R=pgSlice(st,rows),a=st.pg*100+1,z=a+R.length-1;
+ if(R.length&&st.sort=='rank'&&rows.length==all){a=F.rank(R[0]);z=F.rank(R[R.length-1])}
+ function B(k,to,ch,lab,off){return '<button type="button" class="pgb" data-k="'+k+(b?'b':'t')+'" data-pg="'+to+'" aria-label="'+esc(lab)+'" title="'+esc(lab)+'"'+(off?' disabled':'')+'>'+ch+'</button>'}
+ return '<div class="pgr'+(b?' bot':'')+'"><div class="pgn">'+B('f',0,'«',T('pierwsza strona','first page'),!st.pg)+B('p',st.pg-1,'‹',T('poprzednia strona','previous page'),!st.pg)+
+  '<label>'+T('Strona','Page')+' <input class="pgi" inputmode="numeric" autocomplete="off" value="'+(st.pg+1)+'"></label><span class="dim">/ '+nf(st.pn)+'</span>'+
+  B('n',st.pg+1,'›',T('następna strona','next page'),st.pg>=st.pn-1)+B('l',st.pn-1,'»',T('ostatnia strona','last page'),st.pg>=st.pn-1)+
+  '<span class="dim pgc">'+(R.length?nf(a)+'–'+nf(z):'0')+T(' z ',' of ')+nf(rows.length)+'</span></div>'+
+  (b?'':'<div class="pgj"><label>'+T('Skocz do','Jump to')+' <input id="pj" autocomplete="off" placeholder="'+esc(T('miejsce # albo gracz','rank # or player'))+'"></label><div id="pjl" class="pjl" hidden></div></div>')+'</div>'}
+function pgHl(st,r){return st.hl!=null&&st.hl==r?' class="jhl" id="jhl"':''}
+function pgBind(st,rows,F,draw){
+ var pj=document.getElementById('pj'),pl=document.getElementById('pjl');
+ function go(p,hl,key){st.pg=p;st.hl=hl==null?null:hl;draw();var x=document.getElementById('jhl'),k=key&&document.querySelector('.pgb[data-k="'+key+'"]');
+  if(x)x.scrollIntoView({block:'center',behavior:'instant'});else if(!key||key.slice(-1)=='b')document.querySelector('.pgr').scrollIntoView({block:'start',behavior:'instant'});
+  if(k&&!k.disabled)k.focus({preventScroll:true})}
+ function toRank(n){if(!rows.length)return;for(var i=0,b=0;i<rows.length;i++)if(Math.abs(F.rank(rows[i])-n)<Math.abs(F.rank(rows[b])-n))b=i;go(Math.floor(b/100),F.rank(rows[b]))}
+ function num(v){v=v.trim().replace(/^#/,'').replace(/[ .,]/g,'');return /^[0-9]+$/.test(v)?+v:null}
+ function hits(){var v=pj.value.trim().toLowerCase();if(!v||num(v)!=null&&v.charAt(0)=='#')return [];
+  var w=function(r){var x=F.find(r).toLowerCase();return x==v||x.split(' ')[0]==v?0:x.indexOf(v)==0?1:2};
+  return rows.filter(function(r){return F.find(r).toLowerCase().indexOf(v)>=0}).map(function(r){return [w(r),F.rank(r),r]}).sort(function(a,b){return a[0]-b[0]||a[1]-b[1]}).map(function(x){return x[2]})}
+ function list(){var h=hits();pl.innerHTML=h.slice(0,8).map(function(r){return '<button type="button" data-r="'+F.rank(r)+'"><b>#'+F.rank(r).toLocaleString(locFor())+'</b>'+F.row(r)+'</button>'}).join('')+(h.length>8?'<span class="dim">+ '+(h.length-8).toLocaleString(locFor())+'</span>':'');
+  pl.hidden=!h.length;pl.querySelectorAll('button').forEach(function(a){a.onclick=function(){toRank(+a.dataset.r)}})}
+ document.querySelectorAll('.pgb').forEach(function(b){b.onclick=function(){go(+b.dataset.pg,null,b.dataset.k)}});
+ document.querySelectorAll('.pgi').forEach(function(x){x.onfocus=function(){x.select()};x.onchange=function(){var n=num(x.value);go(n==null?st.pg:n-1)}});
+ pj.oninput=list;pj.onfocus=list;
+ pj.onkeydown=function(e){if(e.key=='Escape'){pl.hidden=true;return}if(e.key=='ArrowDown'){var f=pl.querySelector('button');if(f){e.preventDefault();f.focus()}return}
+  if(e.key!='Enter')return;e.preventDefault();var n=num(pj.value),a=pl.querySelector('button');if(n!=null)toRank(n);else if(a)toRank(+a.dataset.r)};
+ pl.onkeydown=function(e){var A=[].slice.call(pl.querySelectorAll('button')),i=A.indexOf(document.activeElement);
+  if(e.key=='ArrowDown'&&A[i+1])A[i+1].focus();else if(e.key=='ArrowUp')(A[i-1]||pj).focus();else if(e.key=='Escape'){pj.focus();pl.hidden=true}else return;e.preventDefault()};
+ pj.parentNode.parentNode.addEventListener('focusout',function(e){if(!this.contains(e.relatedTarget))pl.hidden=true})}
 function rankingPage(){
  var root=document.getElementById('app'),ms=Object.keys(D.modes);
- var st=window._st=window._st||{m:QS.get('mode')||'1v1',race:QS.get('race')||'',icon:QS.get('icon')||'',league:QS.get('league')||'',q:QS.get('q')||'',sort:SORTS[QS.get('sort')]?QS.get('sort'):'rank',dir:QS.get('dir')=='-1'?-1:1,min:+QS.get('min')||0,shown:100,who:QS.get('who')||''};
+ var st=window._st=window._st||{m:QS.get('mode')||'1v1',race:QS.get('race')||'',icon:QS.get('icon')||'',league:QS.get('league')||'',q:QS.get('q')||'',sort:SORTS[QS.get('sort')]?QS.get('sort'):'rank',dir:QS.get('dir')=='-1'?-1:1,min:+QS.get('min')||0,pg:0,who:QS.get('who')||''};
  if(!D.modes[st.m])st.m='1v1';
  if(!has([st.m]))return;
  var m=D.modes[st.m];
@@ -92,18 +123,20 @@ function rankingPage(){
  var f=SORTS[st.sort];rows=rows.slice().sort(function(a,b){return(f(a)-f(b))*st.dir||a[0]-b[0]});
  if(m.sample||m.partial)o+='<p class="small">'+(m.sample?T('Próbka: tylko pierwsze strony rankingu.','Sample: first pages of the ladder only.'):'')+(m.partial?(m.sample?' ':'')+'<b class="down">'+(function(w){return w.charAt(0).toUpperCase()+w.slice(1)})(T('skan niepełny – część rankingu','incomplete scan – part of the ladder only'))+'</b>':'')+'</p>';
  if(MV){var ma=D.activity[st.m],mvd=dd(m.moves.from);if(mvd==dd(m.date)&&ma&&ma.from==m.moves.from&&ma.t0)mvd+=' '+hm(ma.t0[1])}
- if(MV)o+='<p class="dim small mvn">'+T('▲▼ zmiana miejsca względem skanu z ','▲▼ change of place since the scan of ')+esc(mvd)+T(', tylko top 100.',', top 100 only.')+'</p>';
+ var PGF={rank:function(r){return r[0]},find:function(r){return (r[1]||'')+' '+(KN[r[0]]||[]).map(function(x){return x[2]}).join(' ')},row:function(r){return icon(r[7])+'<span class="pjn">'+nm(r[1],r[8],r[0])+'</span>'+rc(r[2])+'<i>'+(r[3]==null?'':r[3]+' MMR')+'</i>'}};
+ if(MV&&pgSlice(st,rows).some(function(r){return r[0]<=100}))o+='<p class="dim small mvn">'+T('▲▼ zmiana miejsca względem skanu z ','▲▼ change of place since the scan of ')+esc(mvd)+T(', tylko top 100.',', top 100 only.')+'</p>';
  var PF=!!pls(st.m);
+ o+=pgBar(st,rows,PGF,m.top.length);
  o+='<div class="tw"><table class="'+(DZ?'hdz':'')+(PF?' hpf':'')+'"><tr><th class="rk">#</th>'+(DZ?'<th class="n dz" title="'+esc(T('Ile dni temu ten wpis (ten tryb, ta rasa) ostatnio grał. >59 = ani jednej gry przez 59 dni, odkąd go śledzimy; >0 = widzimy go od dziś. – = brak danych.','Days since this ladder entry (this mode, this race) last played. >59 = no game in the 59 days we have followed it; >0 = first seen today. – = unknown.'))+'">'+T('Dni','Days')+'</th>':'')+(PF?'<th class="pfc"><span class="pfh">'+T('Profil','Profile')+'</span></th>':'')+'<th>'+T('Gracz','Player')+'</th>'+(Object.keys(D.leagues).length?'<th>'+T('Liga','League')+'</th>':'')+'<th class="n">'+T('Lvl','Lvl')+'</th><th>'+T('Rasa','Race')+'</th><th class="n">MMR</th><th class="n">'+T('Wygr.','Wins')+'</th><th class="n">'+T('Przegr.','Losses')+'</th><th class="n">'+T('Gry','Games')+'</th><th class="n">%</th>'+'</tr>';
- rows.slice(0,st.shown).forEach(function(r){var g=games(r);o+='<tr><td class="rk"><b class="rn">'+r[0]+'</b>'+mvc(r)+'</td>'+(DZ?dzc(DZ[r[0]]):'')+pfc(st.m,r[0])+'<td class="pn">'+icon(r[7])+plink(st.m,r[0],nm(r[1],r[8],r[0]))+qa(r)+knownBadge(KN[r[0]],r[1])+'</td>'+(Object.keys(D.leagues).length?'<td>'+lgcell(r[9])+'</td>':'')+'<td class="n">'+(r[6]==null?'<span class="dim">–</span>':r[6])+'</td><td>'+rc(r[2])+'</td><td class="n">'+qv(r[3])+'</td><td class="n">'+qv(r[4])+'</td><td class="n">'+qv(r[5])+'</td><td class="n">'+qv(g)+'</td><td class="n">'+(g==null?qv(null):(g?Math.round(100*r[4]/g):0))+'</td>'+'</tr>'});
- o+='</table></div><p class="dim">'+T('Pokazano ','Showing ')+Math.min(st.shown,rows.length)+T(' z ',' of ')+rows.length.toLocaleString(locFor())+(rows.length>st.shown?' · <a href="#" id="more">'+T('pokaż 200 więcej','show 200 more')+'</a>':'')+'</p>';
+ pgSlice(st,rows).forEach(function(r){var g=games(r);o+='<tr'+pgHl(st,r[0])+'><td class="rk"><b class="rn">'+r[0]+'</b>'+mvc(r)+'</td>'+(DZ?dzc(DZ[r[0]]):'')+pfc(st.m,r[0])+'<td class="pn">'+icon(r[7])+plink(st.m,r[0],nm(r[1],r[8],r[0]))+qa(r)+knownBadge(KN[r[0]],r[1])+'</td>'+(Object.keys(D.leagues).length?'<td>'+lgcell(r[9])+'</td>':'')+'<td class="n">'+(r[6]==null?'<span class="dim">–</span>':r[6])+'</td><td>'+rc(r[2])+'</td><td class="n">'+qv(r[3])+'</td><td class="n">'+qv(r[4])+'</td><td class="n">'+qv(r[5])+'</td><td class="n">'+qv(g)+'</td><td class="n">'+(g==null?qv(null):(g?Math.round(100*r[4]/g):0))+'</td>'+'</tr>'});
+ o+='</table></div>'+pgBar(st,rows,PGF,m.top.length,1);
  var at=st.m.indexOf('arranged')>=0;
  o+='<h2>'+T('Rozkład MMR','MMR distribution')+'</h2><div class="'+(at?'':'grid2')+'"><div id="h1" class="card"></div>'+(at?'':'<div id="h2" class="card"></div>')+'</div>';
  root.innerHTML=o;
  hist(document.getElementById('h1'),st.m,'');
  if(!at){var r2=st.race||'Orc';document.getElementById('h2').insertAdjacentHTML('afterbegin','<b class="'+RC[r2]+'">'+esc(rn(r2))+'</b>');
   var w=document.createElement('div');document.getElementById('h2').appendChild(w);hist(w,st.m,r2)}
- function rd(){st.league=document.getElementById('fl').value;st.who=document.getElementById('fk').value;st.m=document.getElementById('fm').value;st.race=document.getElementById('fr').value;st.sort=document.getElementById('fs').value;st.dir=+document.getElementById('fd').value;st.min=+document.getElementById('fg').value||0;st.shown=100}
+ function rd(){st.league=document.getElementById('fl').value;st.who=document.getElementById('fk').value;st.m=document.getElementById('fm').value;st.race=document.getElementById('fr').value;st.sort=document.getElementById('fs').value;st.dir=+document.getElementById('fd').value;st.min=+document.getElementById('fg').value||0;st.pg=0;st.hl=null}
  ['fm','fr','fs','fd','fg','fi','fl','fk'].forEach(function(id){document.getElementById(id).onchange=function(){var pm=st.m;rd();st.icon=(id=='fm'&&pm!=st.m)?'':document.getElementById('fi').value;rankingPage()}});
  (function(){var fb=document.getElementById('fib'),fl=document.getElementById('fil'),fi=document.getElementById('fi');
   function items(){return [].slice.call(fl.querySelectorAll('a'))}
@@ -122,8 +155,8 @@ function rankingPage(){
    else if(e.key.length==1&&/\S/.test(e.key)){var c=e.key.toLowerCase();for(var n=1;n<=L.length;n++){var x=L[(k+n)%L.length];if(x.textContent.trim().toLowerCase().indexOf(c)==0){j=(k+n)%L.length;break}}}
    else return;e.preventDefault();if(L[j]){L[j].focus();L[j].scrollIntoView({block:'nearest'})}};
   document.addEventListener('click',function c(e){if(!fl.isConnected){document.removeEventListener('click',c);return}if(!fl.contains(e.target)&&!fb.contains(e.target))close(false)})})();
- var q=document.getElementById('fq');q.oninput=function(){st.q=q.value;st.shown=100;var p=q.selectionStart;rankingPage();var n=document.getElementById('fq');n.focus();n.setSelectionRange(p,p)};
- var mo=document.getElementById('more');if(mo)mo.onclick=function(e){e.preventDefault();st.shown+=200;rankingPage()};
+ var q=document.getElementById('fq');q.oninput=function(){st.q=q.value;st.pg=0;st.hl=null;var p=q.selectionStart;rankingPage();var n=document.getElementById('fq');n.focus();n.setSelectionRange(p,p)};
+ pgBind(st,rows,PGF,rankingPage);
 }
 function best(rows,f,dir,n){var c=function(a,b){return(f(b)-f(a))*dir||a[0]-b[0]};if(n>1)return rows.slice().sort(c).slice(0,n);return rows.length?[rows.reduce(function(a,b){return c(b,a)<0?b:a})]:[]}
 function recRow(label,r,val){return r?'<tr><td>'+label+'</td><td>'+icon(r[7])+nm(r[1],r[8],r[0])+qa(r)+' <span class="dim">#'+r[0]+'</span></td><td class="n">'+val+'</td></tr>':''}
@@ -287,7 +320,7 @@ function w3c2ByLeague(mode){
  return o+'</table></div>'}
 function w3cPage(){
  if(!has(['w3c']))return;
- var st=window._sw=window._sw||{mode:QS.get('mode')||'1v1',q:QS.get('q')||'',league:QS.get('league')||'',race:QS.get('race')||'',cur:QS.get('current')||'',sort:QS.get('sort')||'rank',dir:QS.get('dir')=='-1'?-1:1,shown:100};
+ var st=window._sw=window._sw||{mode:QS.get('mode')||'1v1',q:QS.get('q')||'',league:QS.get('league')||'',race:QS.get('race')||'',cur:QS.get('current')||'',sort:QS.get('sort')||'rank',dir:QS.get('dir')=='-1'?-1:1,pg:0};
  var RT=D.w3c_rt||{};if(st.mode!='1v1'&&!RT[st.mode])st.mode='1v1';
  var two=st.mode!='1v1',root=document.getElementById('app'),W=(two?RT[st.mode]:D.w3c)||{accounts:[],season:null};
  var q=st.q.toLowerCase();
@@ -310,18 +343,20 @@ function w3cPage(){
  o+='<label>'+ins(T('Sezon {n}','Season {n}'),{n:String(W.season)})+' <select id="wc"><option value="">'+T('wszystkie','all')+'</option><option value="1"'+(st.cur=='1'?' selected':'')+'>'+T('grał','played')+'</option><option value="0"'+(st.cur=='0'?' selected':'')+'>'+T('nie grał','did not play')+'</option></select></label>';
  o+='<label>'+T('Sortuj','Sort')+' <select id="ws">'+sopts.map(function(x){return'<option value="'+x[0]+'"'+(x[0]==st.sort?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select></label>';
  o+='<label><select id="wd"><option value="1"'+(st.dir==1?' selected':'')+'>'+T('rosnąco','ascending')+'</option><option value="-1"'+(st.dir==-1?' selected':'')+'>'+T('malejąco','descending')+'</option></select></label><span class="dim">'+ins(T('{n} {n|gracz|gracze|graczy}','{n} players'),{n:list.length})+'</span></div>';
+ var PGF={rank:function(a){return a.rank},find:function(a){return (a.name||'')+' '+a.tag},row:function(a){return (a.icon?icon(a.icon):'')+'<span class="pjn">'+esc(a.name||a.tag)+'</span>'+rc(a.race)+'<i>'+a.bmmr+' MMR</i>'}};
+ o+=pgBar(st,list,PGF,-1);
  o+='<div class="tw"><table><tr><th class="n">#</th><th>'+T('Gracz','Player')+'</th><th>'+T('Liga','League')+'</th><th class="n">'+T('Lvl','Lvl')+'</th><th>'+T('Rasa','Race')+'</th><th class="n">'+T('MMR Battle.net','Battle.net MMR')+'</th><th class="n">'+T('MMR W3Champions','W3Champions MMR')+'</th><th>'+T('Ostatni sezon W3C','Last W3C season')+'</th><th>W3Champions</th></tr>';
- list.slice(0,st.shown).forEach(function(a){
+ pgSlice(st,list).forEach(function(a){
   var season=a.season==null?'–':ins(T('sezon {n}','season {n}'),{n:String(a.season)});
   var sub=[];if(a.wrace)sub.push(rn(a.wrace));if(a.wleague)sub.push(a.wleague+(a.division?' '+a.division:''));
-  o+='<tr><td class="n">'+a.rank+(a.inst?' <span class="dim multi" title="'+esc(T('Inne wpisy tego konta w 1v1: ','Other 1v1 entries of this account: ')+a.inst.map(function(x){return rn(x[0])+' #'+x[1]+(x[2]!=null?' (MMR '+x[2]+')':'')}).join(', '))+'">+'+(a.ninst||a.inst.length)+'</span>':'')+'</td><td>'+(a.icon?icon(a.icon):'')+(a.name?esc(a.name):'')+(a.qa?'<span class="qa" title="'+esc(T('odczyt do sprawdzenia','reading to be checked'))+'"></span>':'')+'<br><span class="dim">'+esc(a.tag)+'</span></td><td>'+lgcell(a.bleague)+'</td><td class="n">'+(a.level==null?'<span class="dim">–</span>':a.level)+'</td><td>'+rc(a.race)+'</td><td class="n">'+a.bmmr+'</td><td class="n">'+(a.wmmr==null?'–':a.wmmr)+(sub.length?'<br><span class="dim">'+esc(sub.join(' · '))+'</span>':'')+'</td><td>'+season+'</td><td><a href="https://w3champions.com/player/'+encodeURIComponent(a.tag)+'" target="_blank" rel="noopener noreferrer">'+T('profil','profile')+' ↗</a></td></tr>'});
- o+='</table></div><p class="dim">'+T('Pokazano ','Showing ')+Math.min(st.shown,list.length)+T(' z ',' of ')+list.length.toLocaleString(locFor())+(list.length>st.shown?' · <a href="#" id="wmore">'+T('pokaż 200 więcej','show 200 more')+'</a>':'')+'</p>';
+  o+='<tr'+pgHl(st,a.rank)+'><td class="n">'+a.rank+(a.inst?' <span class="dim multi" title="'+esc(T('Inne wpisy tego konta w 1v1: ','Other 1v1 entries of this account: ')+a.inst.map(function(x){return rn(x[0])+' #'+x[1]+(x[2]!=null?' (MMR '+x[2]+')':'')}).join(', '))+'">+'+(a.ninst||a.inst.length)+'</span>':'')+'</td><td>'+(a.icon?icon(a.icon):'')+(a.name?esc(a.name):'')+(a.qa?'<span class="qa" title="'+esc(T('odczyt do sprawdzenia','reading to be checked'))+'"></span>':'')+'<br><span class="dim">'+esc(a.tag)+'</span></td><td>'+lgcell(a.bleague)+'</td><td class="n">'+(a.level==null?'<span class="dim">–</span>':a.level)+'</td><td>'+rc(a.race)+'</td><td class="n">'+a.bmmr+'</td><td class="n">'+(a.wmmr==null?'–':a.wmmr)+(sub.length?'<br><span class="dim">'+esc(sub.join(' · '))+'</span>':'')+'</td><td>'+season+'</td><td><a href="https://w3champions.com/player/'+encodeURIComponent(a.tag)+'" target="_blank" rel="noopener noreferrer">'+T('profil','profile')+' ↗</a></td></tr>'});
+ o+='</table></div>'+pgBar(st,list,PGF,-1,1);
  root.innerHTML=o;
- document.querySelectorAll('button[data-wm]').forEach(function(b){b.onclick=function(){st.mode=b.dataset.wm;st.shown=100;st.cur='';w3cPage()}});
- function rd(){st.league=document.getElementById('wl').value;st.race=document.getElementById('wr').value;st.cur=document.getElementById('wc').value;st.sort=document.getElementById('ws').value;st.dir=+document.getElementById('wd').value;st.shown=100;w3cPage()}
+ document.querySelectorAll('button[data-wm]').forEach(function(b){b.onclick=function(){st.mode=b.dataset.wm;st.pg=0;st.hl=null;st.cur='';w3cPage()}});
+ function rd(){st.league=document.getElementById('wl').value;st.race=document.getElementById('wr').value;st.cur=document.getElementById('wc').value;st.sort=document.getElementById('ws').value;st.dir=+document.getElementById('wd').value;st.pg=0;st.hl=null;w3cPage()}
  ['wl','wr','wc','ws','wd'].forEach(function(id){document.getElementById(id).onchange=rd});
- var qi=document.getElementById('wq');qi.oninput=function(){st.q=qi.value;st.shown=100;var p=qi.selectionStart;w3cPage();var n=document.getElementById('wq');n.focus();n.setSelectionRange(p,p)};
- var mo=document.getElementById('wmore');if(mo)mo.onclick=function(e){e.preventDefault();st.shown+=200;w3cPage()};
+ var qi=document.getElementById('wq');qi.oninput=function(){st.q=qi.value;st.pg=0;st.hl=null;var p=qi.selectionStart;w3cPage();var n=document.getElementById('wq');n.focus();n.setSelectionRange(p,p)};
+ pgBind(st,list,PGF,w3cPage);
 }
 function actTable(title,head,list,row){
  if(!list.length)return '';
@@ -373,7 +408,7 @@ function activityPage(){
   (a.next?'<div title="'+scanWhen([a.next,a.next],'')+'"><span class="dim">'+T('Następny nocny skan','Next night scan')+'</span><b id="nxt" data-t="'+a.next+'">'+inText(a.next)+'</b></div>':'')+
   '</div></div>';
  var AN=win('num').a,S=AN.sum||{},nf=function(x){return Math.round(x).toLocaleString(locFor())},TM=st.m.indexOf('arranged')>=0,KEY=AN.match=='key',MIX=AN.match=='mixed';
- var day=function(g){return S.hours>0?g/S.hours*24:null};
+ var DY=S.day||[S.hours,S.games,S.w3c_games],rate=function(i,h){return DY[0]>0&&DY[i]!=null?'≈ '+nf(DY[i]/DY[0]*h):'–'};
  if(S.games!=null){
   var hh=snf(S.hours,1)+' '+T('godz.','h'),per=Math.round(S.pg/S.games);
   o+='<details class="help"><summary><h2>'+T('Liczba gier','Number of games')+'</h2><span class="q" title="'+T('Jak liczymy?','How is this counted?')+'">?</span>'+segFor('num')+'</summary><div class="helpbox">'+
@@ -385,10 +420,10 @@ function activityPage(){
    'Their public statistics give the number of games for every day (UTC time). From every day we take only the part that falls between the ends of the two scans (')+hh+T('), zakładając, że gry rozkładają się równo w ciągu doby → ≈ ','), assuming games are spread evenly over the day → ≈ ')+nf(S.w3c_games)+'.</p>':'')+
    (S.summed>2||(S.summed&&win('num').w=='week')?'<p>'+T('7 dni: gry, wygrane i przegrane to suma kolejnych okien ostatnich 7 dni (liczba okien: ','7 days: games, wins and losses are the sum of the consecutive windows of the last 7 days (windows: ')+S.summed+T('; dopóki skanów jest mniej, wszystkie dostępne). Listy porównują pierwszy i ostatni skan, więc nie ma na nich wpisów, które pojawiły się w środku tygodnia.','; while there are fewer scans, all of them). The lists compare the first and the last scan, so entries that appeared during the week are not on them.')+'</p>':'')+
    (S.summed&&!(S.summed>2||win('num').w=='week')?'<p>'+T('Oba okna razem: gry, wygrane i przegrane to suma obu okien.','Both windows together: games, wins and losses are the sum of the two windows.')+'</p>':'')+
-   '<p>'+T('„Na dobę” i „na godzinę”: obie liczby dzielimy przez ten sam czas między skanami (','“Per day” and “per hour”: both numbers are divided by the same time between the scans (')+hh+').</p></div></details><div class="cards act">';
-  o+='<div class="card svc"><img src="assets/bnet.png" alt="Battle.net" title="Battle.net"><div><b>≈ '+nf(S.games)+'</b><em class="unit">'+ins(T('{n|gra|gry|gier} – każda gra liczona raz','games – each game counted once'),{n:Math.round(S.games)})+'</em><em>≈ '+nf(day(S.games))+' '+T('na dobę','per day')+' · ≈ '+nf(S.games/S.hours)+' '+T('na godzinę','per hour')+'</em></div></div>';
+   '<p>'+T('„Na dobę” i „na godzinę”: obie liczby dzielimy przez ten sam czas między skanami (','“Per day” and “per hour”: both numbers are divided by the same time between the scans (')+(DY[0]?snf(DY[0],1)+' '+T('godz.','h'):hh)+').'+(S.day&&DY[0]?' '+T('Krótsze okna między skanami są łączone w około dobę.','Shorter windows between scans are joined into about a day.'):'')+'</p></div></details><div class="cards act">';
+  o+='<div class="card svc"><img src="assets/bnet.png" alt="Battle.net" title="Battle.net"><div><b>≈ '+nf(S.games)+'</b><em class="unit">'+ins(T('{n|gra|gry|gier} – każda gra liczona raz','games – each game counted once'),{n:Math.round(S.games)})+'</em><em>'+rate(1,24)+' '+T('na dobę','per day')+' · '+rate(1,1)+' '+T('na godzinę','per hour')+'</em></div></div>';
   if(S.w3c_games!=null){
-   o+='<div class="card svc"><img src="assets/w3c.png" alt="W3Champions" title="W3Champions"><div><b>≈ '+nf(S.w3c_games)+'</b><em class="unit">'+ins(T('{n|gra|gry|gier} – każda gra liczona raz','games – each game counted once'),{n:Math.round(S.w3c_games)})+'</em><em>≈ '+nf(day(S.w3c_games))+' '+T('na dobę','per day')+' · ≈ '+nf(S.w3c_games/S.hours)+' '+T('na godzinę','per hour')+'</em></div></div>';
+   o+='<div class="card svc"><img src="assets/w3c.png" alt="W3Champions" title="W3Champions"><div><b>≈ '+nf(S.w3c_games)+'</b><em class="unit">'+ins(T('{n|gra|gry|gier} – każda gra liczona raz','games – each game counted once'),{n:Math.round(S.w3c_games)})+'</em><em>'+rate(2,24)+' '+T('na dobę','per day')+' · '+rate(2,1)+' '+T('na godzinę','per hour')+'</em></div></div>';
    if(S.w3c_games>0)o+='<div class="card svc ratio"><span class="eclipse"><img class="big" src="assets/bnet.png" alt="Battle.net" title="Battle.net"><img class="moon" src="assets/w3c.png" alt="W3Champions" title="W3Champions" style="width:'+Math.max(6,72/Math.max(1,S.games/S.w3c_games)).toFixed(1)+'px;height:'+Math.max(6,72/Math.max(1,S.games/S.w3c_games)).toFixed(1)+'px"></span><div><b>'+(S.games/S.w3c_games>=100?nf(S.games/S.w3c_games):snf(S.games/S.w3c_games,1))+'×</b><em>'+T('tyle gier na Battle.net co na W3Champions','as many games on Battle.net as on W3Champions')+'<br>'+ins(T('{p}% wszystkich gier obu serwisów','{p}% of all games of both services'),{p:Math.round(S.games/(S.games+S.w3c_games)*100)})+'</em></div></div>'}
   o+='</div>'}
  o+='<h2>'+(TM?T('Drużyny','Teams'):T('Gracze','Players'))+'</h2><div class="cards act">';
@@ -424,7 +459,7 @@ function activityPage(){
   {k:'g',h:T('Gry','Games'),n:1,v:function(o){return o.w==null||o.l==null?null:o.w+o.l},td:function(o){return o.w==null||o.l==null?dash:o.w+o.l}},
   {k:'pd',h:T('Na dobę','Per day'),n:1,v:function(o){return o.pd},td:function(o){return o.pd==null?dash:snf(o.pd,1)}},
   {k:'p',h:'%',n:1,v:function(o){return pct(o.w,o.l)},td:function(o){var p=pct(o.w,o.l);return p==null?dash:Math.round(p)}}];
- function withPd(list,A){var h=A&&A.sum&&A.sum.hours;return list.map(function(o){o.pd=h&&o.w!=null&&o.l!=null?(o.w+o.l)/(h/24):null;return o})}
+ function withPd(list,A,i){var h=A&&A.sum&&A.sum.hours,d=A&&A.day;return list.map(function(o){o.pd=o.w==null||o.l==null?null:d?(d[0]&&d[i][o.rank]!=null?d[i][o.rank]/(d[0]/24):null):h?(o.w+o.l)/(h/24):null;return o})}
  var KCOLS=[{k:'nick',h:T('Znany jako','Known as'),v:function(o){return (o.pro||'').toLowerCase()},td:function(o){return '<b>'+esc(o.pro||'')+'</b>'}}].concat(COLS);
  st.sort=st.sort||{};
  st.more=st.more||{};
@@ -441,18 +476,18 @@ function activityPage(){
    rows.slice(0,lim&&!st.more[id]?lim:rows.length).map(function(o){return'<tr>'+COLS_.map(function(k,n){return'<td class="'+cls(k,n)+'">'+k.td(o)+'</td>'}).join('')+'</tr>'}).join('')+
    (lim&&rows.length>lim?'<tr class="morerow"><td colspan="'+COLS_.length+'"><a href="#" data-more="'+id+'">'+
     (st.more[id]?'▲ '+T('Zwiń','Collapse')+' ▲':'▼ '+T('Pokaż wszystkie','Show all')+' ('+rows.length+') ▼')+'</a></td></tr>':'')+'</table></div>'}
- o+=sTable('g',T('Najwięcej rozegranych gier','Most games played')+segFor('g'),'g',withPd(win('g').a.games.filter(function(r){return r[2]>0}).map(pairRow),win('g').a),null,null,null,10);
- o+=sTable('j',T('Największe zmiany MMR','Biggest MMR changes')+segFor('j'),'chg',withPd(win('j').a.jumps.map(pairRow),win('j').a),(st.m.indexOf('arranged')>=0?T('Drużyny, które przed oknem miały co najmniej 25 gier – nowe drużyny w kalibracji zmieniają MMR nawet o 300 na grę.','Teams with at least 25 games before the window – new teams in placement move up to 300 MMR per game.'):T('Gracze, którzy przed oknem mieli co najmniej 25 gier – nowe konta w kalibracji zmieniają MMR nawet o 300 na grę.','Players with at least 25 games before the window – new accounts in placement move up to 300 MMR per game.')),null,null,10);
+ o+=sTable('g',T('Najwięcej rozegranych gier','Most games played')+segFor('g'),'g',withPd(win('g').a.games.filter(function(r){return r[2]>0}).map(pairRow),win('g').a,1),null,null,null,10);
+ o+=sTable('j',T('Największe zmiany MMR','Biggest MMR changes')+segFor('j'),'chg',withPd(win('j').a.jumps.map(pairRow),win('j').a,2),(st.m.indexOf('arranged')>=0?T('Drużyny, które przed oknem miały co najmniej 25 gier – nowe drużyny w kalibracji zmieniają MMR nawet o 300 na grę.','Teams with at least 25 games before the window – new teams in placement move up to 300 MMR per game.'):T('Gracze, którzy przed oknem mieli co najmniej 25 gier – nowe konta w kalibracji zmieniają MMR nawet o 300 na grę.','Players with at least 25 games before the window – new accounts in placement move up to 300 MMR per game.')),null,null,10);
  o+=sTable('n',(st.m.indexOf('arranged')>=0?T('Nowe drużyny w rankingu','New teams on the ladder'):T('Nowe wpisy w rankingu','New entries on the ladder'))+segFor('n'),'mmr',win('n').a.new.map(newRow),(st.m.indexOf('arranged')>=0?'':T('Wpis to gracz i rasa, więc znany gracz jest tu też wtedy, gdy pierwszy raz pojawia się z inną rasą. ','An entry is a player and a race, so known players are here too when they first appear with another race. '))+(win('n').a.new_n>win('n').a.new.length?T('Tabela pokazuje 50 wpisów z najwyższym MMR.','The table shows the 50 entries with the highest MMR.'):''),null,null,10);
  o+='<p class="dim">'+(a.match=='tag'?T('Wygrane, przegrane, gry, % i zmiana MMR dotyczą tylko czasu między dwoma skanami; miejsce, liga, poziom i MMR pochodzą z aktualnego skanu. Nowe wpisy nie mają poprzedniego skanu, więc pokazujemy ich cały bilans. Gracze dopasowani po BattleTagu; wartości odczytywane przez OCR, pojedyncze mogą być błędne.','Wins, losses, games, % and MMR change cover only the time between the two scans; rank, league, level and MMR come from the current scan. New entries have no previous scan, so their whole record is shown. Players are matched by BattleTag; values are read by OCR, single ones may be wrong.'):
   T('Wygrane, przegrane, gry, % i zmiana MMR dotyczą tylko czasu między dwoma skanami; miejsce, liga, poziom i MMR pochodzą z aktualnego skanu. Nowe wpisy nie mają poprzedniego skanu, więc pokazujemy ich cały bilans. Gracze dopasowani po BattleTagu, a bez tagu po nicku i rasie (drużyny po składzie); wartości odczytywane przez OCR, pojedyncze mogą być błędne.','Wins, losses, games, % and MMR change cover only the time between the two scans; rank, league, level and MMR come from the current scan. New entries have no previous scan, so their whole record is shown. Players are matched by BattleTag, and without a tag by name and race (teams by their line-up); values are read by OCR, single ones may be wrong.'))+'</p>';
  var K=D.known||{pro:[],famous:[]};
  function inLadder(g){var seen={},out=[];(a[g]||[]).forEach(function(r){if(!seen[r[12]]){seen[r[12]]=1;out.push(esc(r[12]))}});return out}
  function played(rows){return rows.map(pairRow).filter(function(x){return x.w!=null&&x.w+x.l>0}).sort(function(a,b){return (b.w+b.l)-(a.w+a.l)||b.mmr-a.mmr})}
- if(K.pro.length)o+=sTable('p',T('Aktywność zawodowców','Pro players’ activity')+segFor('p'),'g',withPd(played(win('p').a.pro||[]),win('p').a),
+ if(K.pro.length)o+=sTable('p',T('Aktywność zawodowców','Pro players’ activity')+segFor('p'),'g',withPd(played(win('p').a.pro||[]),win('p').a,3),
   ins(T('Pierwsze {n} miejsc rankingu Elo warcraft3.info','Top {n} of the warcraft3.info Elo ranking'),{n:K.top||K.pro.length})+(K.date?' ('+esc(K.date)+')':'')+'. '+T('W tym rankingu: ','On this ladder: ')+inLadder('pro').length+(inLadder('pro').length?' ('+inLadder('pro').join(', ')+')':'')+'. '+T('Większość zawodowców gra głównie na W3Champions.','Most pros play mainly on W3Champions.'),
   T('Nikt z zawodowców nie grał na Battle.net między skanami.','None of the pro players played on Battle.net between the scans.'),KCOLS);
- if(K.famous.length)o+=sTable('f',T('Aktywność znanych graczy','Famous players’ activity')+segFor('f'),'g',withPd(played(win('f').a.famous||[]),win('f').a),
+ if(K.famous.length)o+=sTable('f',T('Aktywność znanych graczy','Famous players’ activity')+segFor('f'),'g',withPd(played(win('f').a.famous||[]),win('f').a,3),
   T('Znani gracze spoza listy zawodowców (streamerzy, osobistości, dawni zawodowcy) – lista ','Well-known players outside the pro list (streamers, personalities, former pros) – a list of ')+K.famous.length+T(' osób. W tym rankingu: ',' people. On this ladder: ')+inLadder('famous').length+(inLadder('famous').length?' ('+inLadder('famous').join(', ')+')':'')+'.',
   T('Nikt ze znanych graczy nie grał na Battle.net między skanami.','None of the famous players played on Battle.net between the scans.'),KCOLS);
  var MA=D.most_active;
@@ -468,7 +503,7 @@ function activityPage(){
    MA.rows.map(function(r,i){return {rank:i+1,name:r[0],icon:r[1],lg:r[2],g:r[3],pd:r[4],br:r[5]}}),
    T('Gry gracza (BattleTag) ze wszystkich trybów i ras razem, tylko z okien kończących się tego samego dnia (tryb, którego najnowsze okno kończy się wcześniej, czeka na swój skan z tego dnia): ','A player’s (BattleTag) games of all modes and races together, only from windows that end on the same day (a mode whose latest window ends earlier waits for its scan of that day): ')+
    MA.windows.map(function(w){var a=D.activity[w[0]]||{};return esc(w[0])+' '+dspan(a.from==w[1]&&a.to==w[2]?a:{from:w[1],to:w[2]})+(w[3]?' ('+Math.round(w[3])+' '+T('godz.','h')+')':'')}).join(', ')+'. '+
-   T('Gry dziennie = suma po trybach (gry w trybie / długość okna trybu w dobach, liczona z godzin). Ta tabela nie zależy od przełączników powyżej.','Games per day = sum over the modes (games in the mode / length of the mode’s window in days, from its hours). This table does not follow the switches above.'),
+   T('Gry dziennie = suma po trybach (gry w trybie / długość okna trybu w dobach, liczona z godzin). Ta tabela nie zależy od przełączników powyżej.','Games per day = sum over the modes (games in the mode / length of the mode’s window in days, from its hours). This table does not follow the switches above.')+' '+T('Krótsze odstępy między skanami są łączone w mniej więcej dobę.','Shorter windows between scans are joined into about a day.'),
    null,MCOLS,10);
  }
  root.innerHTML=o;document.getElementById('am').onchange=function(){st.m=this.value;st.w='new';st.ws={};activityPage()};
@@ -574,11 +609,22 @@ function sframe(W,H,M,x0,x1,yt,yf){
  ds.forEach(function(t,i){var x=X(t);if(x>M.l+1&&x<W-M.r)s+='<line class="gd" x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="'+M.t+'" y2="'+(H-M.b)+'"/>';
   var xc=X(t+43200);if(i%ev==0&&xc>M.l&&xc<W-M.r)s+='<text x="'+xc.toFixed(1)+'" y="'+(H-M.b+16)+'" text-anchor="middle">'+esc(new Date(t*1000).toLocaleDateString(locFor(),{day:'numeric',month:'short'}))+'</text>'});
  return {X:X,Y:Y,svg:s}}
-function gpdAll(S,st){
+function gpdDays(S){
+ var G={},E=Infinity;
+ function sn(w){var t=(w[2]+w[3])/2;return (S.seasons||[]).filter(function(x){return x[2]&&x[2]<=t}).length}
+ function next(a,b){return b[2]-a[3]<=120&&sn(a)==sn(b)}
+ function join(a,b){return [a[0],b[1],a[2],b[3],a[4]+b[4],a[5]+b[5]]}
+ S.modes.forEach(function(m){var o=[],c=null;
+  function shut(){var p=o[o.length-1];if(c)if(p&&next(p,c))o[o.length-1]=join(p,c);else o.push(c);c=null}
+  (S.gpd[m]||[]).slice().sort(function(a,b){return a[2]-b[2]}).forEach(function(w){w=w.slice(0,6);if(c&&!next(c,w))shut();if(c&&w[3]-c[2]-86400>86400-(c[3]-c[2])){o.push(c);c=null}c=c?join(c,w):w;if(c[3]-c[2]>=72000){o.push(c);c=null}});
+  if(c&&!o.length)o.push(c);else if(c)E=Math.min(E,o[o.length-1][3]);
+  G[m]=o});
+ return {g:G,end:E}}
+function gpdAll(S,st,DG){
  var ws={},cuts=[],out=[];
- S.modes.forEach(function(m){ws[m]=(S.gpd[m]||[]).slice().sort(function(a,b){return a[2]-b[2]});ws[m].forEach(function(w){cuts.push(w[2],w[3])})});
+ S.modes.forEach(function(m){ws[m]=DG.g[m];ws[m].forEach(function(w){cuts.push(w[2],w[3])})});
  cuts.sort(function(a,b){return a-b});cuts=cuts.filter(function(v,i){return !i||v-cuts[i-1]>60});
- for(var i=0;i+1<cuts.length;i++){var a=cuts[i],b=cuts[i+1],mid=(a+b)/2,sum=0,est=[];
+ for(var i=0;i+1<cuts.length;i++){var a=cuts[i],b=cuts[i+1],mid=(a+b)/2,sum=0,est=[];if(a>=DG.end-60)break;
   S.modes.forEach(function(m){var L=ws[m];if(!L.length){est.push(m);return}
    var w=L.filter(function(x){return x[2]<=mid&&x[3]>=mid})[0];
    if(!w){w=L.reduce(function(p,x){var d=Math.min(Math.abs(x[2]-mid),Math.abs(x[3]-mid));return !p||d<p[0]?[d,x]:p},null)[1];est.push(m)}
@@ -592,11 +638,11 @@ function gpdCtl(S,st){
 function gpdDraw(S,st){
  var el=document.getElementById('gpd');if(!el)return;
  var W=Math.max(300,el.clientWidth-12),H=Math.round(Math.max(236,Math.min(346,W*.38+16))),M={l:76,r:10,t:10,b:42},x0=Infinity,x1=-Infinity,ym=0;
- var rate=function(m,w){return w[5]/(w[4]/24)*(st.norm?SNORM[m]:1)},ms=S.modes.filter(function(m){return st.gm[m]&&(S.gpd[m]||[]).length});
- S.modes.forEach(function(m){(S.gpd[m]||[]).forEach(function(w){x0=Math.min(x0,w[2]);x1=Math.max(x1,w[3])})});
+ var DG=gpdDays(S),rate=function(m,w){return w[5]/(w[4]/24)*(st.norm?SNORM[m]:1)},ms=S.modes.filter(function(m){return st.gm[m]&&(S.gpd[m]||[]).length});
+ S.modes.forEach(function(m){DG.g[m].forEach(function(w){x0=Math.min(x0,w[2]);x1=Math.max(x1,w[3])})});
  if(!isFinite(x0)){el.innerHTML='<p class="dim">'+T('Za mało skanów, żeby policzyć gry.','Not enough scans to count games yet.')+'</p>';return}
- ms.forEach(function(m){(S.gpd[m]||[]).forEach(function(w){ym=Math.max(ym,rate(m,w))})});
- var AL=st.gm.all?gpdAll(S,st):[];AL.forEach(function(x){ym=Math.max(ym,x[2])});
+ ms.forEach(function(m){DG.g[m].forEach(function(w){ym=Math.max(ym,rate(m,w))})});
+ var AL=st.gm.all?gpdAll(S,st,DG):[];AL.forEach(function(x){ym=Math.max(ym,x[2])});
  var w3=st.w3c?Object.keys(S.w3c||{}).filter(function(m){return st.gm[m]&&!(m=='all'&&st.norm)}):[];
  w3.forEach(function(m){S.w3c[m].forEach(function(x){var a=sutc(x[0]);if(Math.min(a+86400,x1)-Math.max(a,x0)>=43200)ym=Math.max(ym,x[1]*(st.norm?SNORM[m]:1))})});
  var a0=new Date(x0*1000),a1=new Date(x1*1000);a0.setHours(0,0,0,0);a1=new Date(a1.getFullYear(),a1.getMonth(),a1.getDate()+1);x0=a0/1000;x1=a1/1000;
@@ -606,7 +652,7 @@ function gpdDraw(S,st){
    hits+='<rect class="hit" x="'+X(a).toFixed(1)+'" y="'+(Y(v)-6).toFixed(1)+'" width="'+Math.max(3,X(b)-X(a)).toFixed(1)+'" height="12" fill="transparent"'+
     stip('W3Champions · '+(m=='all'?T('melee razem','melee total'):sml(m))+'\n'+T('Dzień (UTC)','Day (UTC)')+'\t'+sdayl(x[0])+'\n'+T('Gry','Games')+'\t'+snf(x[1])+(st.norm?'\n'+T('Znormalizowane','Normalized')+'\t'+snf(v):''))+'/>'});
   if(p)dash+='<path d="'+p+'" fill="none" stroke="'+W3C_GOLD+'" stroke-width="'+(m=='all'?2.4:1.6)+'" stroke-dasharray="5 4" opacity=".95"/>'});
- ms.forEach(function(m){var c=SMC[m],p='',prev=null;(S.gpd[m]||[]).slice().sort(function(a,b){return a[2]-b[2]}).forEach(function(w){var v=rate(m,w),a=X(w[2]),b=X(w[3]),y=Y(v);
+ ms.forEach(function(m){var c=SMC[m],p='',prev=null;DG.g[m].forEach(function(w){var v=rate(m,w),a=X(w[2]),b=X(w[3]),y=Y(v);
    p+=(prev!==null&&Math.abs(prev-w[2])<120?'L':'M')+a.toFixed(1)+','+y.toFixed(1)+'L'+b.toFixed(1)+','+y.toFixed(1);prev=w[3];
    fills+='<rect x="'+a.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+Math.max(1,b-a).toFixed(1)+'" height="'+Math.max(0,Y(0)-y).toFixed(1)+'" fill="'+c+'" fill-opacity=".07"/>';
    hits+='<rect class="hit" x="'+a.toFixed(1)+'" y="'+(y-7).toFixed(1)+'" width="'+Math.max(4,b-a).toFixed(1)+'" height="14" fill="transparent"'+
@@ -775,7 +821,7 @@ function statsPage(){
  var o=statsGrid(S,K)+(K.runs?'':'<p class="dim small">'+T('Od ','Since ')+esc(sdayl(S.since))+T(' żaden nowy skan nie jest jeszcze na stronie.',' no new scan is on the site yet.')+'</p>');
  o+='<h2>'+T('Gry dziennie','Games per day')+'</h2>'+gpdCtl(S,st)+'<div class="chart" id="gpd"></div><p class="dim small">'+
   T('Linia ciągła: gry w rankingu Battle.net między dwoma kolejnymi skanami trybu, podzielone przez czas między skanami (liczone z graczy obecnych w obu skanach). Linia przerywana: gry dziennie na W3Champions (dni UTC). Znormalizowane, jak na W3Champions: gry 2v2 i FFA liczone podwójnie, 3v3 potrójnie, 4v4 poczwórnie (AT tak samo), żeby porównać popularność trybów.',
-   'Solid line: Battle.net ladder games between two consecutive scans of a mode, divided by the time between the scans (counted from players present in both scans). Dashed line: games per day on W3Champions (UTC days). Normalized, as on W3Champions: 2v2 and FFA games count twice, 3v3 three times, 4v4 four times (AT the same), to compare how popular the modes are.')+'</p>'+
+   'Solid line: Battle.net ladder games between two consecutive scans of a mode, divided by the time between the scans (counted from players present in both scans). Dashed line: games per day on W3Champions (UTC days). Normalized, as on W3Champions: 2v2 and FFA games count twice, 3v3 three times, 4v4 four times (AT the same), to compare how popular the modes are.')+' '+T('Jeden schodek to mniej więcej doba: krótsze odstępy między skanami są łączone.','One step is about a day: shorter windows between scans are joined.')+'</p>'+
   '<p class="dim small">'+T('Wszystkie (niebieska): suma 8 trybów Battle.net, każda gra liczona raz - tryby to osobne kolejki (gry drużyn zgranych nie liczą się w rankingach losowych drużyn). Część kropkowana: któryś tryb nie miał w tym czasie okna między skanami, więc wzięte jest jego najbliższe zmierzone tempo. W3Champions (złota, przerywana): jego tryby melee razem (1v1, 2v2, 4v4, FFA), bez normalizacji i bez gier na mapach własnych. W3Champions nie ma trybów AT, a w 2v2 i FFA gra się tam bardzo rzadko.','All (blue): the 8 Battle.net modes summed, every game counted once - the modes are separate queues (arranged team games do not count on the random team ladders). Dotted part: some mode had no window between scans at that time, so its nearest measured rate is used. W3Champions (gold, dashed): its melee modes together (1v1, 2v2, 4v4, FFA), without normalization and without custom-map games. W3Champions has no AT modes, and 2v2 and FFA are rarely played there.')+'</p>';
  o+=upSec(S);
  o+='<h2>'+T('Rozkład MMR','MMR distribution')+'</h2>'+distCtl(S,st)+'<div class="chart" id="dist"></div>';
