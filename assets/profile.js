@@ -198,8 +198,9 @@ function head(){
   var add=function(n,a){var e=document.createElement(n);for(var k in a)e.setAttribute(k,a[k]);document.head.appendChild(e)};
   if(!P)return add("meta",{name:"robots",content:"noindex"});
   document.title=P.n+" · Battle.net Warcraft 3 Player Profile · SaulApeMan";
-  $("meta[property=\"og:title\"]").setAttribute("content",document.title);
-  $("meta[name=description]").setAttribute("content","Follow "+P.n+" on the Warcraft 3 ladder: current rank, MMR, wins and losses, and how it all changed day by day. Unofficial fan site.");
+  var set=function(s,v){var e=$(s);if(e)e.setAttribute("content",v)};
+  set("meta[property=\"og:title\"]",document.title);
+  set("meta[name=description]","Follow "+P.n+" on the Warcraft 3 ladder: current rank, MMR, wins and losses, and how it all changed day by day. Unofficial fan site.");
   add("link",{rel:"canonical",href:"https://saulapeman.com/bnet-ranking/player.html?p="+code})
 }
 function page(){
