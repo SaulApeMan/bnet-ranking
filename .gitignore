@@ -7,6 +7,7 @@
 !index.html
 !ranking.html
 !hall-of-fame.html
+!tournaments.html
 !records.html
 !icons.html
 !w3champions.html
@@ -23,6 +24,7 @@
 !data/core.js
 !data/m-*.js
 !data/w3c.js
+!data/tournaments.js
 !data/hall.js
 !data/profile-common.js
 !data/profile-links.js
