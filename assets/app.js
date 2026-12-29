@@ -13,15 +13,18 @@ function rn(r){return r?((D.race_names[L]||{})[r]||r):'—'}
 function icon(id){var i=D.icons[id];if(!i)return '';return '<img class="ic" src="icons/icon-'+id+'.png" alt="" title="'+esc(i[L]||i.en)+'" loading="lazy">'}
 function iname(id){var i=D.icons[id];return i?(i[L]||i.en):id}
 function nm(n,img,rk){if(n!=null)return esc(n);if(img)return '<img class="nm" src="'+esc(img)+'" alt="'+esc(T('nazwa (obrazek)','name (picture)'))+'" title="'+esc(T('nazwa (obrazek)','name (picture)'))+'" loading="lazy">';return '<span class="dim">—</span>'}
-var PWAIT={};
+var PWAIT={},NEED=[];
 function part(k){var P=window.SITE_PARTS||{};if(!P[k])return false;if(k=='w3c'){D.w3c=P[k].w3c;D.w3c_rt=P[k].w3c_rt}else D.modes[k]=P[k];return true}
 function has(ks){
+ NEED=ks;
  var miss=ks.filter(function(k){return !part(k)}),root=document.getElementById('app');if(!miss.length){root.classList.remove('wait');return true}
  if(root.firstChild)root.classList.add('wait');else root.innerHTML='<p class="dim">…</p>';
  miss.forEach(function(k){if(PWAIT[k])return;PWAIT[k]=1;(function go(n){
+  if(NEED.indexOf(k)<0){PWAIT[k]=0;return}
   var s=document.createElement('script');s.src='data/'+(k=='w3c'?k:'m-'+k)+'.js?v='+(document.body.getAttribute('data-v')||'')+(n?'&r='+n:'');
   s.onload=s.onerror=function(){s.remove();
-   if((window.SITE_PARTS||{})[k]){PWAIT[k]=0;if(!Object.keys(PWAIT).some(function(x){return PWAIT[x]})){render();anchor()}return}
+   if(NEED.indexOf(k)<0){PWAIT[k]=0;return}
+   if((window.SITE_PARTS||{})[k]){PWAIT[k]=0;if(NEED.every(function(x){return window.SITE_PARTS[x]})){render();anchor()}return}
    if(n<3)return setTimeout(function(){go(n+1)},800*(n+1));
    PWAIT[k]=0;root.classList.remove('wait');root.innerHTML='<p><button type="button" class="again">⟳</button></p>';root.querySelector('.again').onclick=function(){root.innerHTML='';render()}};
   document.head.appendChild(s)})(0)});
@@ -61,7 +64,6 @@ function knownBadge1(k,name){if(!k)return '';var same=name&&name.toLowerCase()==
 function pgSlice(st,rows){st.pn=Math.max(1,Math.ceil(rows.length/100));st.pg=Math.min(Math.max(0,st.pg||0),st.pn-1);return rows.slice(st.pg*100,st.pg*100+100)}
 function pgBar(st,rows,F,all,b){
  var nf=function(v){return v.toLocaleString(locFor())},R=pgSlice(st,rows),a=st.pg*100+1,z=a+R.length-1;
- if(R.length&&st.sort=='rank'&&rows.length==all){a=F.rank(R[0]);z=F.rank(R[R.length-1])}
  function B(k,to,ch,lab,off){return '<button type="button" class="pgb" data-k="'+k+(b?'b':'t')+'" data-pg="'+to+'" aria-label="'+esc(lab)+'" title="'+esc(lab)+'"'+(off?' disabled':'')+'>'+ch+'</button>'}
  return '<div class="pgr'+(b?' bot':'')+'"><div class="pgn">'+B('f',0,'«',T('pierwsza strona','first page'),!st.pg)+B('p',st.pg-1,'‹',T('poprzednia strona','previous page'),!st.pg)+
   '<label>'+T('Strona','Page')+' <input class="pgi" inputmode="numeric" autocomplete="off" value="'+(st.pg+1)+'"></label><span class="dim">/ '+nf(st.pn)+'</span>'+
@@ -840,7 +842,7 @@ function statsPage(){
  root.querySelectorAll('[data-pc]').forEach(function(b){b.onclick=function(){st.pc=b.dataset.pc;root.querySelectorAll('[data-pc]').forEach(function(x){x.classList.toggle('on',x.dataset.pc==st.pc)});poolDraw(S,st)}});
  root.querySelectorAll('[data-dm]').forEach(function(b){b.onclick=function(){st.dm=b.dataset.dm;root.querySelectorAll('[data-dm]').forEach(function(x){x.classList.toggle('on',x.dataset.dm==st.dm)});distDraw(S,st)}});
  root.querySelectorAll('[data-dv]').forEach(function(b){b.onclick=function(){st.dv=b.dataset.dv;root.querySelectorAll('[data-dv]').forEach(function(x){x.classList.toggle('on',x.dataset.dv==st.dv)});distDraw(S,st)}});
- var mi=document.getElementById('dmmr');if(mi)mi.oninput=function(){st.my=mi.value.replace(/[^0-9]/g,'').slice(0,5);distDraw(S,st)};
+ var mi=document.getElementById('dmmr');if(mi)mi.oninput=function(){var v=mi.valueAsNumber;st.my=mi.validity.valid&&v===Math.floor(v)?String(v):'';distDraw(S,st)};
  var sa=root.querySelector('[data-sall]');if(sa)sa.onclick=function(e){e.preventDefault();st.all=!st.all;var y=window.scrollY;statsPage();window.scrollTo({top:y,behavior:'instant'})};
  var g=root.querySelector('.sgw'),nw=g&&g.querySelector('.sgd.now');if(nw)g.scrollLeft=Math.max(0,nw.offsetLeft-g.clientWidth/2);
  tipInit();

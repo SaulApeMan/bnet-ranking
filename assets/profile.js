@@ -63,7 +63,7 @@ function draw(box,c,k){
   }
   svg.onpointermove=svg.onpointerdown=function(ev){var p=svg.getBoundingClientRect();show(Math.floor((ev.clientX-p.left-l)/w))};
   svg.onpointerleave=svg.onblur=off;
-  svg.onkeydown=function(ev){var s=ev.key==="ArrowLeft"?-1:ev.key==="ArrowRight"?1:0;if(s){ev.preventDefault();show(at<0?n-1:at+s)}}
+  svg.onkeydown=function(ev){var s=ev.key==="ArrowLeft"?-1:ev.key==="ArrowRight"?1:0;if(s){ev.preventDefault();var i=at<0?n-1:at+s;if(at>=0&&!bars)while(i>=0&&i<n&&v[i]===null)i+=s;if(i>=0&&i<n)show(i)}}
 }
 function full(x){if(!x||!x.r)return x;var o=[],i,k;for(i=0;i<x.r.length;i+=2)for(k=0;k<x.r[i+1];k++)o.push(x.r[i]);return o}
 function data(){
