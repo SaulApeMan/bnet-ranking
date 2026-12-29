@@ -25,6 +25,7 @@
 !data/m-*.js
 !data/w3c.js
 !data/tournaments.js
+!data/hours.js
 !data/hall.js
 !data/profile-common.js
 !data/profile-links.js
