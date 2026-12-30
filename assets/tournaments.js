@@ -55,7 +55,8 @@ note:["Results as shown in the game. Times are in your time zone.","结果以游
 function t(k,v){var s=S[k][LG.indexOf(B.lang())];return v?s.replace(/\{(\w+)\}/g,function(_,x){return v[x]}):s}
 function day(s,o){return new Date(s*1000).toLocaleDateString(LOC[B.lang()],o||{day:"numeric",month:"short",year:"numeric"})}
 function hour(s){return new Date(s*1000).toLocaleTimeString(LOC[B.lang()],{hour:"2-digit",minute:"2-digit"})}
-function ic(p,c){return p[1]?'<img'+(c?' class="ic"':"")+' src="icons/icon-'+p[1]+'.png" alt="">':'<span class="'+(c?"ic ":"")+'np"></span>'}
+function go(p,x){return p[2]?'<a class="ia" tabindex="-1" aria-hidden="true" title="'+h(p[0])+'" href="player.html?p='+p[2]+'">'+x+"</a>":x}
+function ic(p,c){return go(p,p[1]?'<img'+(c?' class="ic"':"")+' src="icons/icon-'+p[1]+'.png" alt="">':'<span class="'+(c?"ic ":"")+'np"></span>')}
 function nm(p,c){return p[2]?'<a'+(c?' class="'+c+'"':"")+' href="player.html?p='+p[2]+'">'+h(p[0])+"</a>":'<span'+(c?' class="'+c+'"':"")+">"+h(p[0])+"</span>"}
 function who(T,n){var a=T.tm[n];return a?a.map(function(i){return T.p[i]}):[[t("gone"),"",""]]}
 function side(T,n,k){
@@ -73,7 +74,7 @@ function draw(){
   T.br.forEach(function(m){if(ch!=null&&m[3]===ch){var l=m[1]===ch?m[2]:m[1];if(l!=null)beat.push(who(T,l).map(function(p){return h(p[0])}).join(" + "))}});
   o+='<div class="pick">'+D.t.slice(0,8).map(function(x,i){return'<button type="button" data-i="'+i+'" aria-pressed="'+(i===cur)+'">'+h(x.m)+" · "+day(x.s,{day:"numeric",month:"short"})+"</button>"}).join("")+(cur>7?'<button type="button" data-i="'+cur+'" aria-pressed="true">'+h(T.m)+" · "+day(T.s)+"</button>":"")+"</div>";
   var F=R.length?R[R.length-1]:[],nf=ch==null&&F.length===1&&F[0][1]!=null&&F[0][2]!=null&&F[0][3]==null;
-  o+='<div class="hero'+(ch==null?" n":"")+'">'+(ch==null?"":'<div class="pic'+(C.length>1?" d":"")+'">'+C.map(function(p){return p[1]?'<img src="icons-large/'+p[1]+'.png" alt="">':""}).join("")+"</div>")+"<div><small>"+(ch==null?h(T.m)+" · "+day(T.s,{day:"numeric",month:"short"}):"♛ "+h(t((cur?"":"l")+"champ"+(C.length>1?"s":""))))+'</small><div class="who">'+(ch==null?"<span>"+h(t("nochamp"))+"</span>":C.map(function(p){return nm(p)}).join(" <i>+</i> "))+"</div>"+(nf?"<p>"+h(t("nofin"))+"</p>":"")+(beat.length?"<p>"+h(t("beat")).replace("{x}",function(){return"<b>"+beat.join("</b>, <b>")+"</b>"})+"</p>":"")+
+  o+='<div class="hero'+(ch==null?" n":"")+'">'+(ch==null?"":'<div class="pic'+(C.length>1?" d":"")+'">'+C.map(function(p){return go(p,p[1]?'<img src="icons-large/'+p[1]+'.png" alt="">':'<span class="np"></span>')}).join("")+"</div>")+"<div><small>"+(ch==null?h(T.m)+" · "+day(T.s,{day:"numeric",month:"short"}):"♛ "+h(t((cur?"":"l")+"champ"+(C.length>1?"s":""))))+'</small><div class="who">'+(ch==null?"<span>"+h(t("nochamp"))+"</span>":C.map(function(p){return nm(p)}).join(" <i>+</i> "))+"</div>"+(nf?"<p>"+h(t("nofin"))+"</p>":"")+(beat.length?"<p>"+h(t("beat")).replace("{x}",function(){return"<b>"+beat.join("</b>, <b>")+"</b>"})+"</p>":"")+
     '</div><div class="facts"><div>'+h(t("tour"))+"<b>"+h(T.k)+"</b></div><div>"+h(t("start"))+"<b>"+day(T.s)+", "+hour(T.s)+"</b></div><div>"+h(t(team?"teams":"players"))+"<b>"+B.num(whole)+(whole<T.pre.length?"+":"")+"</b></div></div></div>";
   if(R.length)o+="<h2>"+h(t("bracket"))+'</h2><div class="rsel seg">'+R.map(function(v,i){return'<button type="button" data-r="'+i+'" class="'+(i===rs?"on":"")+'" aria-pressed="'+(i===rs)+'">'+h(rname(v.length,1))+"</button>"}).join("")+'</div><div class="brk">'+R.map(function(v,i){
     return'<div class="rd'+(i===rs?" on":"")+'"><h4>'+h(rname(v.length))+'</h4><div class="ms">'+v.map(function(m){
